@@ -5,6 +5,13 @@ Toutes les modifications notables de ce projet sont documentées dans ce fichier
 Le format s'inspire de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 et le projet suit le [versionnage sémantique](https://semver.org/lang/fr/) (SemVer).
 
+## [1.8.0] - 2026-12-02
+
+### Ajouté
+- **Vue Manuel : onglet « Réponse corrigée »** : le schéma attendu rempli de valeurs réelles. Les valeurs de la
+  réponse reçue qui respectent le schéma sont reprises, les valeurs absentes ou non conformes sont remplacées
+  (example, default, enum, format, borne minimale, sinon valeur type). Le bouton Copier suit l'onglet affiché.
+
 ## [1.7.0] - 2026-12-02
 
 ### Ajouté

@@ -445,6 +445,8 @@
     'pm.rIssues':         { fr: 'Écarts', en: 'Issues', it: 'Scostamenti', es: 'Discrepancias' },
     'pm.rSchema':         { fr: 'Schéma attendu', en: 'Expected schema', it: 'Schema atteso', es: 'Esquema esperado' },
     'pm.noSchema':        { fr: '// Aucun schéma défini dans le YAML pour ce code HTTP', en: '// No schema defined in the YAML for this HTTP code', it: '// Nessuno schema definito nel YAML per questo codice HTTP', es: '// Ningún esquema definido en el YAML para este código HTTP' },
+    'pm.rSample':         { fr: 'Réponse corrigée', en: 'Corrected response', it: 'Risposta corretta', es: 'Respuesta corregida' },
+    'pm.sampleHint':      { fr: 'Schéma attendu rempli de valeurs réelles : les valeurs reçues conformes sont reprises, les autres sont corrigées.', en: 'Expected schema filled with real values: received values that comply are kept, the others are corrected.', it: 'Schema atteso con valori reali: i valori ricevuti conformi sono mantenuti, gli altri corretti.', es: 'Esquema esperado con valores reales: los valores recibidos conformes se mantienen, los demás se corrigen.' },
     'pm.noIssues':        { fr: 'Aucun écart détecté.', en: 'No issue detected.', it: 'Nessuno scostamento rilevato.', es: 'Ninguna discrepancia detectada.' },
     'pm.emptyBody':       { fr: '// Corps vide', en: '// Empty body', it: '// Corpo vuoto', es: '// Cuerpo vacío' },
     'pm.copy':            { fr: 'Copier', en: 'Copy', it: 'Copia', es: 'Copiar' },

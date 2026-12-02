@@ -689,6 +689,139 @@
       .reduce((n, k) => n + ((result[k] || []).length), 0);
   }
 
+  // ── Réponse corrigée : schéma attendu rempli avec de « vraies » valeurs ─────────
+  // On parcourt le schéma en parallèle de la réponse réellement reçue : une valeur reçue conforme
+  // est reprise telle quelle, une valeur absente ou non conforme est remplacée par une valeur
+  // plausible (example, default, enum, format, borne minimale, sinon valeur type).
+  const SAMPLE_MAX_DEPTH = 12;
+  const FORMAT_RE = {
+    'date-time': /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/,
+    date: /^\d{4}-\d{2}-\d{2}$/,
+    uuid: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+    email: /^[^@\s]+@[^@\s]+\.[^@\s]+$/,
+    uri: /^[a-z][a-z0-9+.-]*:\/\/\S+$/i,
+  };
+  const FORMAT_SAMPLE = {
+    'date-time': '2026-12-15T10:00:00Z', date: '2026-12-15', time: '10:00:00', uuid: '3fa85f64-5717-4562-b3fc-2c963f66afa6',
+    email: 'exemple@exemple.fr', uri: 'https://exemple.fr', url: 'https://exemple.fr', hostname: 'exemple.fr', ipv4: '192.168.0.1',
+  };
+
+  function mergeAllOf(schema) {
+    const out = Object.assign({}, schema); delete out.allOf;
+    for (const part of schema.allOf) {
+      const s = part && Array.isArray(part.allOf) ? mergeAllOf(part) : part;
+      if (!s || typeof s !== 'object') continue;
+      for (const [k, v] of Object.entries(s)) {
+        if (k === 'properties') out.properties = Object.assign({}, out.properties, v);
+        else if (k === 'required') out.required = [...(out.required || []), ...v];
+        else if (out[k] === undefined) out[k] = v;
+      }
+    }
+    return out;
+  }
+
+  function validStringFor(schema, v) {
+    if (typeof v !== 'string') return false;
+    if (Array.isArray(schema.enum)) return schema.enum.includes(v);
+    if (schema.minLength !== undefined && v.length < schema.minLength) return false;
+    if (schema.maxLength !== undefined && v.length > schema.maxLength) return false;
+    if (schema.format && FORMAT_RE[schema.format] && !FORMAT_RE[schema.format].test(v)) return false;
+    if (schema.pattern) { try { if (!new RegExp(schema.pattern).test(v)) return false; } catch { /* motif non supporté : ignoré */ } }
+    return true;
+  }
+
+  function sampleString(schema, name) {
+    if (schema.example !== undefined) return String(schema.example);
+    if (schema.default !== undefined) return String(schema.default);
+    if (Array.isArray(schema.enum) && schema.enum.length) return schema.enum[0];
+    if (schema.format && FORMAT_SAMPLE[schema.format]) return FORMAT_SAMPLE[schema.format];
+    let s = name ? `exemple_${name}` : 'exemple';
+    if (schema.minLength !== undefined) while (s.length < schema.minLength) s += 'x';
+    if (schema.maxLength !== undefined && s.length > schema.maxLength) s = s.slice(0, schema.maxLength);
+    return s;
+  }
+
+  function sampleNumber(schema, integer) {
+    let n = schema.example !== undefined ? Number(schema.example) : schema.default !== undefined ? Number(schema.default)
+      : Array.isArray(schema.enum) && schema.enum.length ? Number(schema.enum[0])
+        : schema.minimum !== undefined ? Number(schema.minimum) : 1;
+    if (!isFinite(n)) n = 1;
+    if (schema.exclusiveMinimum === true && n === schema.minimum) n += 1;
+    if (typeof schema.exclusiveMinimum === 'number' && n <= schema.exclusiveMinimum) n = schema.exclusiveMinimum + 1;
+    if (schema.maximum !== undefined && n > schema.maximum) n = schema.maximum;
+    return integer ? Math.round(n) : n;
+  }
+
+  function sampleFromSchema(schema, actual, name, depth) {
+    depth = depth || 0;
+    if (!schema || typeof schema !== 'object' || depth > SAMPLE_MAX_DEPTH) return actual !== undefined ? actual : null;
+    if (Array.isArray(schema.allOf)) schema = mergeAllOf(schema);
+    const options = schema.oneOf || schema.anyOf;
+    if (Array.isArray(options) && options.length) {
+      const base = Object.assign({}, schema); delete base.oneOf; delete base.anyOf;
+      const fits = (o) => {   // option dont le type correspond à la valeur reçue
+        const t = o && (Array.isArray(o.type) ? o.type : [o.type]);
+        if (actual === undefined || actual === null || !t) return false;
+        const k = Array.isArray(actual) ? 'array' : typeof actual;
+        return t.includes(k) || (k === 'number' && t.includes('integer'));
+      };
+      const pick = options.find(fits) || options[0];
+      return sampleFromSchema(Object.assign(base, pick), actual, name, depth + 1);
+    }
+    let type = Array.isArray(schema.type) ? schema.type.find((x) => x !== 'null') : schema.type;
+    const nullable = schema.nullable === true || (Array.isArray(schema.type) && schema.type.includes('null'));
+    if (actual === null && nullable) return null;
+    if (!type) type = schema.properties ? 'object' : schema.items ? 'array' : Array.isArray(schema.enum) ? typeof schema.enum[0] : undefined;
+    if (actual === undefined && schema.example !== undefined && (type === 'object' || type === 'array')) return schema.example;
+
+    if (type === 'object') {
+      const props = schema.properties || {};
+      const act = actual && typeof actual === 'object' && !Array.isArray(actual) ? actual : undefined;
+      const out = {};
+      for (const [k, sub] of Object.entries(props)) out[k] = sampleFromSchema(sub, act ? act[k] : undefined, k, depth + 1);
+      const ap = schema.additionalProperties;
+      if (!Object.keys(props).length) {
+        if (ap && typeof ap === 'object') {   // dictionnaire : on reprend jusqu'à 3 entrées reçues
+          const entries = act ? Object.entries(act).slice(0, 3) : [];
+          if (entries.length) entries.forEach(([k, v]) => { out[k] = sampleFromSchema(ap, v, k, depth + 1); });
+          else out.exemple = sampleFromSchema(ap, undefined, 'exemple', depth + 1);
+        } else if (act) return act;   // objet libre : la valeur reçue fait foi
+      }
+      return out;
+    }
+    if (type === 'array') {
+      const items = schema.items || {};
+      const src = Array.isArray(actual) && actual.length ? actual.slice(0, 3) : [undefined];
+      let arr = src.map((v) => sampleFromSchema(items, v, name, depth + 1));
+      if (schema.minItems !== undefined) while (arr.length < schema.minItems) arr.push(sampleFromSchema(items, undefined, name, depth + 1));
+      return arr;
+    }
+    if (type === 'string') {
+      if (validStringFor(schema, actual)) return actual;
+      if (typeof actual === 'number' && validStringFor(schema, String(actual))) return String(actual);
+      return sampleString(schema, name);
+    }
+    if (type === 'integer' || type === 'number') {
+      let v = actual;
+      if (typeof v === 'string' && v.trim() !== '' && isFinite(Number(v))) v = Number(v);   // "12" reçu pour un nombre : on convertit
+      const ok = typeof v === 'number' && isFinite(v) && (type === 'number' || Number.isInteger(v))
+        && (schema.minimum === undefined || v >= schema.minimum) && (schema.maximum === undefined || v <= schema.maximum)
+        && (!Array.isArray(schema.enum) || schema.enum.includes(v));
+      return ok ? v : sampleNumber(schema, type === 'integer');
+    }
+    if (type === 'boolean') {
+      if (typeof actual === 'boolean') return actual;
+      if (actual === 'true' || actual === 'false') return actual === 'true';
+      return schema.example !== undefined ? !!schema.example : schema.default !== undefined ? !!schema.default : true;
+    }
+    if (Array.isArray(schema.enum) && schema.enum.length) return schema.enum.includes(actual) ? actual : schema.enum[0];
+    return actual !== undefined ? actual : (schema.example !== undefined ? schema.example : null);
+  }
+
+  function sampleText(r) {
+    if (!r || !r.expectedSchema) return T('pm.noSchema', '// Aucun schéma défini dans le YAML pour ce code HTTP');
+    try { return JSON.stringify(sampleFromSchema(r.expectedSchema, r.responseBody, '', 0), null, 2); } catch (err) { return `// ${err.message}`; }
+  }
   function respCard(tab) {
     const t = S.tabs[tab];
     const resp = getResp(tab);
@@ -710,6 +843,7 @@
       let content;
       if (view === 'issues') content = issuesHtml(r);
       else if (view === 'schema') content = `<pre class="p-3 font-mono text-[11px] text-indigo-300 overflow-auto max-h-[28rem] whitespace-pre-wrap break-all">${esc(r.expectedSchema ? JSON.stringify(r.expectedSchema, null, 2) : T('pm.noSchema', '// Aucun schéma défini dans le YAML pour ce code HTTP'))}</pre>`;
+      else if (view === 'sample') content = `<div class="px-4 pt-2 text-[10px] text-slate-500">${esc(T('pm.sampleHint', 'Schéma attendu rempli de valeurs réelles : les valeurs reçues conformes sont reprises, les autres sont corrigées.'))}</div><pre class="p-3 font-mono text-[11px] text-emerald-300 overflow-auto max-h-[28rem] whitespace-pre-wrap break-all">${esc(sampleText(r))}</pre>`;
       else content = `<pre class="p-3 font-mono text-[11px] text-sky-300 overflow-auto max-h-[28rem] whitespace-pre-wrap break-all">${esc(pretty(r.responseBody !== undefined ? r.responseBody : r.data))}</pre>`;
       inner = `
         <div class="flex flex-wrap items-center gap-2 px-4 py-2 border-b border-slate-700/60">
@@ -723,6 +857,7 @@
           ${tabBtn('body', T('pm.rBody', 'Réponse'))}
           ${tabBtn('issues', T('pm.rIssues', 'Écarts'), ` <span class="text-[10px] ${n ? 'text-rose-400' : 'text-slate-500'}">${n}</span>`)}
           ${tabBtn('schema', T('pm.rSchema', 'Schéma attendu'))}
+          ${tabBtn('sample', T('pm.rSample', 'Réponse corrigée'))}
         </div>${content}`;
     }
     return `<div class="bg-slate-800/80 border border-slate-700/80 rounded-xl overflow-hidden min-w-0">
@@ -745,7 +880,8 @@
     const c = e.target.closest('[data-pm-copyresp]');
     if (c) {
       const resp = getResp(c.dataset.pmCopyresp);
-      const body = resp && resp.result ? pretty(resp.result.responseBody) : '';
+      const rv = S.tabs[c.dataset.pmCopyresp].respView;
+      const body = resp && resp.result ? (rv === 'sample' ? sampleText(resp.result) : rv === 'schema' ? (resp.result.expectedSchema ? JSON.stringify(resp.result.expectedSchema, null, 2) : '') : pretty(resp.result.responseBody)) : '';
       if (navigator.clipboard) navigator.clipboard.writeText(body).catch(() => {});
     }
   }
