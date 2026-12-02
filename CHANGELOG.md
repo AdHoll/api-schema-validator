@@ -5,6 +5,16 @@ Toutes les modifications notables de ce projet sont documentées dans ce fichier
 Le format s'inspire de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 et le projet suit le [versionnage sémantique](https://semver.org/lang/fr/) (SemVer).
 
+## [1.5.1] - 2026-12-02
+### Corrigé
+- **Largeur des pages** : le cadre principal des pages Validateur, Environnements, Administration,
+  Documentation et Statut était plafonné (1400 à 1800 px) puis centré, ce qui laissait des marges
+  vides sur une grande fenêtre. Les blocs occupent maintenant toute la largeur de la fenêtre
+  (marge de 16 à 32 px de chaque côté).
+### Interne
+- Mode de test automatisé de l'application de bureau : taille de fenêtre imposable
+  (`VIVAPI_SMOKE_SIZE`).
+
 ## [1.5.0] - 2026-12-02
 ### Ajouté
 - **Onglet « Environnements »** : tableau de toutes les cibles (environnement, libellé, URL, Client

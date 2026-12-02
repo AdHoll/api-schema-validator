@@ -166,9 +166,11 @@ async function start() {
 }
 
 function createWindow() {
+  // Test automatisé uniquement : taille de fenêtre imposée (ex. VIVAPI_SMOKE_SIZE=2560x1200).
+  const sz = SMOKE_STEPS && /^(\d+)x(\d+)$/.exec(process.env.VIVAPI_SMOKE_SIZE || '');
   mainWindow = new BrowserWindow({
-    width: 1600,
-    height: 1000,
+    width: sz ? Number(sz[1]) : 1600,
+    height: sz ? Number(sz[2]) : 1000,
     minWidth: 1000,
     minHeight: 640,
     show: false,
