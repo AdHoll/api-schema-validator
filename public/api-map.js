@@ -988,7 +988,7 @@
 
     const inputsHtml = n.virtual
       ? `<div class="px-4 py-3 text-xs text-violet-200 space-y-1.5"><p>${esc(T('am.discInfo', "Étape automatique : parcourt les familles et leurs offres (findParentFamilies, readParentFamily, findOfferCodesByFamily, findFirstAvailableDate, findCalendarDays, findPerformanceByDay, findProductCodes) jusqu'à trouver une offre horodatée."))}</p>
-          <p class="text-slate-400">${esc(T('am.discInfo2', "Si une valeur initiale « familyCode » est saisie, seule cette famille est explorée. Ses champs alimentent les routes de calendrier (offerCode, performanceCode, date, dateFrom, dateTo, productCode…)."))}</p></div>`
+          <p class="text-slate-400">${esc(T('am.discInfo2', "Si une valeur initiale « familyCode » est saisie, seule cette famille est explorée. Ses champs alimentent les routes de calendrier (offerCode, performanceCode, date, dateFrom, dateTo, productCode…)."))}</p></div>${typoPickerHtml()}`
       : n.inputs.length ? n.inputs.map((inp) => inputRowHtml(n, inp)).join('')
         : `<div class="px-4 py-3 text-xs text-slate-500 italic">${esc(T('pm.noParams', "Cette route n'a aucun paramètre."))}</div>`;
 
@@ -1056,7 +1056,7 @@
     const [lk, lf] = STATUS_LABEL[n.status] || STATUS_LABEL.idle;
     let body = '';
     if (l.data) {
-      const note = l.data.type !== 'timed' ? `<div class="px-4 pt-2 text-[11px] text-amber-300">${esc(T('am.discFallback', "Aucune offre horodatée trouvée : repli sur une offre datée."))}</div>` : '';
+      const note = l.data.fallback ? `<div class="px-4 pt-2 text-[11px] text-amber-300">${esc(T('am.discFallback', "Aucune offre horodatée trouvée : repli sur une offre datée."))}</div>` : '';
       body = note + `<pre class="p-3 font-mono text-[10px] text-sky-300 overflow-auto max-h-64 whitespace-pre-wrap break-all">${esc(JSON.stringify(l.data, null, 2))}</pre>`;
     } else if (l.reason) body = `<div class="px-4 py-2 text-xs text-slate-300">${esc(l.reason)}</div>`;
     else if (l.error) body = `<div class="px-4 py-2 text-xs text-rose-300 break-words">${esc(l.error)}</div>`;
@@ -1078,6 +1078,14 @@
           <button type="button" data-am-lview="body" class="py-1.5 border-b-2 ${view === 'body' ? 'border-cyan-500 text-cyan-300' : 'border-transparent text-slate-400'}">${esc(T('pm.rBody', 'Réponse'))}</button>
           <button type="button" data-am-lview="issues" class="py-1.5 border-b-2 ${view === 'issues' ? 'border-cyan-500 text-cyan-300' : 'border-transparent text-slate-400'}">${esc(T('pm.rIssues', 'Écarts'))}</button></div>${content}`;
     }
+    if (l.variants && l.variants.length) {
+      const stLabel = { ok: ['OK', 'text-emerald-400'], warn: [T('am.st.warn', 'Avertissements'), 'text-amber-400'], fail: [T('am.st.fail', 'Échec'), 'text-rose-400'],
+        notfound: [T('am.typo.notFound', 'non trouvée en amont'), 'text-slate-500'], disabled: [T('am.typo.soon', 'bientôt disponible'), 'text-slate-500'],
+        main: [T('am.typo.main', "couverte par l'appel principal"), 'text-slate-400'] };
+      body += `<div class="border-t border-slate-700/60"><div class="px-4 py-1.5 bg-slate-900/50 text-[10px] uppercase tracking-wide text-slate-500 font-semibold">${esc(T('am.typo.tested', 'Typologies testées'))}</div>` +
+        l.variants.map((v) => { const [txt, cls] = stLabel[v.state] || [v.state, 'text-slate-400'];
+          return `<div class="px-4 py-1 text-[11px] flex items-center gap-2" ${v.error ? `title="${esc(v.error)}"` : ''}><span class="text-slate-300">${esc(typoLabel(v.id))}</span><span class="ml-auto ${cls}">${esc(txt)}${v.httpCode ? ` · HTTP ${v.httpCode}` : ''}</span></div>`; }).join('') + '</div>';
+    }
     return `<div class="border-t border-slate-700/60">
       <div class="flex items-center gap-2 px-4 py-2 bg-slate-900/50 text-xs">
         <span class="w-2.5 h-2.5 rounded-full" style="background:${STATUS_FILL[n.status]}"></span>
@@ -1086,13 +1094,25 @@
         ${l.duration !== undefined ? `<span class="font-mono text-slate-500 ml-auto">${l.duration} ms</span>` : ''}</div>${body}</div>`;
   }
 
+  // Choix de la typologie de produit utilisée pour le test (propre à la cible, mémorisé avec ses données initiales).
+  function typoPickerHtml() {
+    if (!targetUrl()) return '';
+    const cur = selectedTypo();
+    return `<div class="px-4 py-2.5 border-b border-slate-700/60 space-y-1.5">
+      <label class="block text-[10px] uppercase tracking-wide text-slate-500 font-semibold">${esc(T('am.typo.title', 'Typologie de produit testée'))}</label>
+      <select data-am-typo class="w-full text-[11px] bg-slate-900 border border-slate-700 rounded-md px-2 py-1 text-slate-200 focus:outline-none focus:border-cyan-500">
+        ${TYPOS.map((t) => `<option value="${t.id}" ${t.id === cur ? 'selected' : ''} ${t.disabled ? 'disabled' : ''}>${esc(typoLabel(t.id))}</option>`).join('')}
+      </select>
+      <p class="text-[10px] text-slate-500">${esc(T('am.typo.hint', "Détermine l'offre, la séance et la date transmises aux routes de calendrier. findProductCodes est en plus testée avec chaque typologie trouvée."))}</p></div>`;
+  }
+
   function initPanelHtml() {
     const needs = Array.from(computeNeeds().values()).sort((a, b) => {
       const ma = initialValue(a.name) === ''; const mb = initialValue(b.name) === '';
       if (ma !== mb) return ma ? -1 : 1;   // manquantes d'abord
       return a.name.localeCompare(b.name);
     });
-    const head = `<div class="px-4 py-2.5 text-[11px] text-slate-400 border-b border-slate-700/60">${esc(T('am.initIntro', "Valeurs qu'aucune route ne peut fournir (ou dont le lien est retiré). À saisir avant le lancement ; elles sont propres à la cible choisie."))}</div>`;
+    const head = typoPickerHtml() + `<div class="px-4 py-2.5 text-[11px] text-slate-400 border-b border-slate-700/60">${esc(T('am.initIntro', "Valeurs qu'aucune route ne peut fournir (ou dont le lien est retiré). À saisir avant le lancement ; elles sont propres à la cible choisie."))}</div>`;
     if (!targetUrl()) return head + `<div class="p-4 text-xs text-amber-300">${esc(T('am.needTarget', 'Choisissez une cible pour saisir ses valeurs initiales.'))}</div>`;
     if (!needs.length) return head + `<div class="p-4 text-xs text-emerald-400 italic"><i class="fa-solid fa-check mr-1"></i>${esc(T('am.noNeeds', 'Aucune donnée initiale nécessaire.'))}</div>`;
 
@@ -1190,6 +1210,8 @@
       onLinksChanged();
       return;
     }
+    const ty = e.target.closest('[data-am-typo]');
+    if (ty) { setInitial('_typology', ty.value === 'auto' ? '' : ty.value); renderPanel(); return; }
     if (e.target.matches('[data-am-enable]') && M.sel) toggleEnabled(M.sel);
   }
 
@@ -1389,43 +1411,153 @@
     return order;
   }
 
-  // Recherche d'une offre horodatée en suivant la même logique que la vue Scénarios (fonctions
-  // d'index.html réutilisées telles quelles) : familles → offres → classification de chaque offre.
-  // À défaut d'offre horodatée, une offre « datée » (séance sur la journée) sert de repli.
-  async function discoverTimedOffer() {
+  // ── Découverte d'offres par typologie ─────────────────────────────
+  // Même logique que la vue Scénarios (fonctions d'index.html réutilisées telles quelles) :
+  // familles → offres → classification de chaque offre (classifyOffer). Les typologies :
+  //   open          : pas de séance (classifyOffer → 'open')
+  //   dated         : date sans séance (PAS ENCORE implémenté : préparé mais désactivé)
+  //   datedSession  : séance avec isFullDay=true (classifyOffer → 'dated')
+  //   timed         : séance avec créneau horaire (classifyOffer → 'timed')
+  const TYPOS = [
+    { id: 'auto', cls: null, labelKey: 'am.typo.auto', label: 'Auto (séance horaire, sinon séance journée)' },
+    { id: 'open', cls: 'open', labelKey: 'am.typo.open', label: 'Open (sans date ni séance)' },
+    { id: 'dated', cls: null, disabled: true, labelKey: 'am.typo.dated', label: 'Daté (date sans séance), bientôt disponible' },
+    { id: 'datedSession', cls: 'dated', labelKey: 'am.typo.datedSession', label: 'Daté avec séance (séance journée entière)' },
+    { id: 'timed', cls: 'timed', labelKey: 'am.typo.timed', label: 'Séance (créneau horaire)' },
+  ];
+  const typoById = (id) => TYPOS.find((t) => t.id === id);
+  const typoLabel = (id) => { const t = typoById(id); return t ? T(t.labelKey, t.label) : id; };
+  const typoOfCls = (cls) => (TYPOS.find((t) => t.cls === cls.type && !t.disabled) || {}).id;
+  // Typologie choisie pour la cible courante (stockée avec ses données initiales, sous « _typology »).
+  function selectedTypo() {
+    const v = initials()._typology;
+    const t = typoById(v);
+    return t && !t.disabled ? t.id : 'auto';
+  }
+
+  // État d'une exécution : familles, offres et classifications sont mis en cache pour que les
+  // recherches successives (offre principale, puis variantes de typologie) ne refassent aucun appel.
+  let D = null;
+  function resetDisc() { D = { families: null, offers: new Map(), seen: new Set(), first: new Map(), entries: new Map(), offersSeen: 0, exhausted: false, mainId: '', error: '' }; }
+  function discBase() {
     const collected = { code: initialValue('code') || 'default', locale: initialValue('locale') || 'fr-FR' };
     const famGiven = initials().familyCode;   // famille fournie : on n'explore qu'elle, comme en scénario
     if (famGiven) collected.familyCode = famGiven;
-    const families = await enumerateFamilyCodes(collected, null);
-    if (!families.length) return { error: T('scn.noFamily', 'Aucune famille trouvée.') };
+    return collected;
+  }
 
-    let fallback = null;
-    let offersSeen = 0;
-    for (const familyCode of families) {
-      if (M.stop) return { error: T('am.rStopped', 'Exécution arrêtée') };
+  // Parcourt les offres jusqu'à ce que chacune des typologies demandées ait été rencontrée.
+  async function scanFor(ids) {
+    if (!D) resetDisc();
+    const have = () => ids.every((id) => D.first.has(id));
+    if (have() || D.exhausted || D.error) return;
+    const collected = discBase();
+    if (!D.families) {
+      D.families = await enumerateFamilyCodes(collected, null);
+      if (!D.families.length) { D.error = T('scn.noFamily', 'Aucune famille trouvée.'); return; }
+    }
+    for (const familyCode of D.families) {
+      if (M.stop) throw new Error(T('am.rStopped', 'Exécution arrêtée'));
       const famCollected = Object.assign({}, collected, { familyCode });
-      const body = await callRouteForPrefill({ method: 'GET', path: '/api/v1/offer/findOfferCodesByFamily' }, famCollected);
-      const offerCodes = body ? flattenOfferCodes(body) : [];
-      for (const offerCode of offerCodes) {
-        if (M.stop) return { error: T('am.rStopped', 'Exécution arrêtée') };
-        offersSeen++;
+      if (!D.offers.has(familyCode)) {
+        const body = await callRouteForPrefill({ method: 'GET', path: '/api/v1/offer/findOfferCodesByFamily' }, famCollected);
+        D.offers.set(familyCode, body ? flattenOfferCodes(body) : []);
+      }
+      for (const offerCode of D.offers.get(familyCode)) {
+        if (M.stop) throw new Error(T('am.rStopped', 'Exécution arrêtée'));
+        const k = `${familyCode}|${offerCode}`;
+        if (D.seen.has(k)) continue;
         const cls = await classifyOffer(famCollected, offerCode);
-        if (!cls || cls.type === 'open' || !cls.performanceCode) continue;
-        if (cls.type !== 'timed' && fallback) continue;
-        const productCode = await firstProductOf(famCollected, offerCode, cls);
-        const date = cls.performanceDate;
-        const to = new Date(date); to.setDate(to.getDate() + 30);   // findCalendarDays borne la plage à 31 jours
-        const entry = {
-          type: cls.type, familyCode, offerCode, performanceCode: cls.performanceCode, date,
-          dateFrom: date, dateTo: isNaN(to) ? date : to.toISOString().substring(0, 10),
-          productCode: productCode || '', productCodes: productCode || '', quotaCode: cls.quotaCode || '',
-        };
-        if (cls.type === 'timed') return entry;
-        fallback = entry;
+        D.seen.add(k); D.offersSeen++;
+        if (!cls) continue;
+        if (cls.type !== 'open' && !cls.performanceCode) continue;
+        const id = typoOfCls(cls);
+        if (id && !D.first.has(id)) D.first.set(id, { familyCode, offerCode, cls });
+        if (have()) return;
       }
     }
-    if (fallback) return fallback;
-    return { error: T('am.discNone', "Aucune offre horodatée ni datée trouvée ({n} offre(s) examinée(s) dans {f} famille(s)).", { n: offersSeen, f: families.length }) };
+    D.exhausted = true;
+  }
+
+  // Construit les valeurs exposées aux routes (offre, séance, date, produit) pour une typologie.
+  async function entryFor(id) {
+    if (D.entries.has(id)) return D.entries.get(id);
+    const f = D.first.get(id);
+    const { familyCode, offerCode, cls } = f;
+    const famCollected = Object.assign({}, discBase(), { familyCode });
+    const productCode = await firstProductOf(famCollected, offerCode, cls);
+    const entry = { type: cls.type, typology: id, familyCode, offerCode, productCode: productCode || '', productCodes: productCode || '' };
+    if (cls.type !== 'open') {   // une offre open n'a ni séance, ni date, ni quota : ces champs restent absents
+      const date = cls.performanceDate;
+      const to = new Date(date); to.setDate(to.getDate() + 30);   // findCalendarDays borne la plage à 31 jours
+      Object.assign(entry, {
+        performanceCode: cls.performanceCode, date,
+        dateFrom: date, dateTo: isNaN(to) ? date : to.toISOString().substring(0, 10),
+        quotaCode: cls.quotaCode || '',
+      });
+    }
+    D.entries.set(id, entry);
+    return entry;
+  }
+
+  // Étape de découverte de la carte : offre de la typologie choisie (Auto = séance horaire, sinon
+  // repli sur une séance journée entière).
+  async function discoverOffer() {
+    resetDisc();
+    const want = selectedTypo();
+    let id, fallback = false;
+    if (want === 'auto') {
+      await scanFor(['timed']);
+      id = D.first.has('timed') ? 'timed' : (D.first.has('datedSession') ? 'datedSession' : '');
+      fallback = id === 'datedSession';
+    } else {
+      await scanFor([want]);
+      id = D.first.has(want) ? want : '';
+    }
+    if (D.error) return { error: D.error };
+    if (!id) {
+      const n = D.offersSeen, f = (D.families || []).length;
+      return { error: want === 'auto'
+        ? T('am.discNone', "Aucune offre horodatée ni datée trouvée ({n} offre(s) examinée(s) dans {f} famille(s)).", { n, f })
+        : T('am.discNoTypo', "Aucune offre de typologie « {t} » trouvée ({n} offre(s) examinée(s) dans {f} famille(s)).", { t: typoLabel(want), n, f }) };
+    }
+    D.mainId = id;
+    const entry = await entryFor(id);
+    return fallback ? Object.assign({ fallback: true }, entry) : entry;
+  }
+
+  // findProductCodes accepte une offre avec ou sans séance : on l'appelle une fois par typologie
+  // trouvée (open, daté avec séance, séance ; « daté » est préparé mais désactivé).
+  const isProductCodesRoute = (n) => !n.virtual && n.route && lastSeg(n.path) === 'findProductCodes';
+  const callStatus = (result) => {
+    const http = result.statusCode || 0;
+    const cat = typeof getResultCategory === 'function' ? getResultCategory(result) : 'SUCCESS';
+    return http && http < 400 && result.valid !== false ? (cat === 'SCHEMA_WARNING' ? 'warn' : 'ok') : 'fail';
+  };
+  async function runTypologyVariants(n, params) {
+    const variants = [];
+    const mainLinked = activeLink(n.key, 'offerCode') && activeLink(n.key, 'offerCode').from === DISC_KEY;
+    for (const t of TYPOS) {
+      if (t.id === 'auto') continue;
+      if (M.stop) break;
+      if (t.disabled) { variants.push({ id: t.id, state: 'disabled' }); continue; }
+      if (mainLinked && D && D.mainId === t.id) { variants.push({ id: t.id, state: 'main' }); continue; }   // déjà couverte par l'appel principal
+      try {
+        await scanFor([t.id]);
+        if (!D.first.has(t.id)) { variants.push({ id: t.id, state: 'notfound' }); continue; }
+        const e = await entryFor(t.id);
+        const p = Object.assign({}, params);
+        for (const inp of n.inputs) {
+          if (inp.name !== 'familyCode' && !DISC_LINKED.includes(inp.name)) continue;
+          if (e[inp.name] !== undefined && e[inp.name] !== '') p[inp.name] = e[inp.name]; else delete p[inp.name];
+        }
+        const t0 = Date.now();
+        const { result, duration, error } = await callRoute(n.route, p);
+        if (error || !result) variants.push({ id: t.id, state: 'fail', error: error || T('am.rNoResult', 'Aucun résultat'), duration: duration ?? Date.now() - t0 });
+        else variants.push({ id: t.id, state: callStatus(result), httpCode: result.statusCode || 0, duration, requestUrl: result.requestUrl || '' });
+      } catch (err) { variants.push({ id: t.id, state: 'fail', error: err.message }); }
+    }
+    return variants;
   }
 
   async function callRoute(route, userParams) {
@@ -1495,6 +1627,7 @@
     try { if (typeof saveTargetConfig === 'function') saveTargetConfig(targetUrlInput.value, clientIdInput.value, scopeInput.value); } catch { /* ignore */ }
 
     M.running = true; M.stop = false;
+    resetDisc();
     for (const n of M.nodes.values()) { n.last = null; n.status = nodeEnabled(n.key) ? (nodeSkipped(n) ? 'skipped' : 'idle') : 'off'; }
     const runnable = Array.from(M.nodes.values()).filter((n) => nodeEnabled(n.key) && !nodeSkipped(n)).map((n) => n.key);
     const order = topoOrder(runnable);
@@ -1519,6 +1652,12 @@
             reason = `${inp.name} ← ${shortName(link.from)} : ${why}`; break;
           }
           const v = scalar(extract(responses.get(link.from), parsePath(link.path)));
+          if (v === undefined && link.from === DISC_KEY) {
+            // Champ que la typologie découverte ne fournit pas (ex. performanceCode pour une offre open).
+            if (!inp.required) continue;   // entrée facultative : simplement omise
+            const ty = responses.get(DISC_KEY) && responses.get(DISC_KEY).typology;
+            reason = `${inp.name} ← ${T('am.discTag', 'Découverte')} : ${T('am.rNotApplicable', 'non applicable pour la typologie « {t} »', { t: typoLabel(ty) })}`; break;
+          }
           if (v === undefined) { reason = `${inp.name} ← ${shortName(link.from)} · ${link.path} : ${T('am.rNoValue', 'valeur introuvable dans la réponse')}`; break; }
           params[inp.name] = v;
           continue;
@@ -1533,11 +1672,11 @@
         n.status = 'running'; applyStyles();
         const t0 = Date.now();
         let found;
-        try { found = await discoverTimedOffer(); } catch (err) { found = { error: err.message }; }
+        try { found = await discoverOffer(); } catch (err) { found = { error: err.message }; }
         const duration = Date.now() - t0;
         if (found.error) { n.status = 'fail'; n.last = { error: found.error, duration }; }
         else {
-          n.status = found.type === 'timed' ? 'ok' : 'warn';   // repli sur une offre datée = avertissement
+          n.status = found.fallback ? 'warn' : 'ok';   // repli (Auto) sur une séance journée entière = avertissement
           n.last = { data: found, duration };
           responses.set(key, found);
         }
@@ -1548,9 +1687,16 @@
           n.status = 'fail'; n.last = { error: error || T('am.rNoResult', 'Aucun résultat'), duration };
         } else {
           const http = result.statusCode || 0;
-          const cat = typeof getResultCategory === 'function' ? getResultCategory(result) : 'SUCCESS';
-          n.status = http && http < 400 && result.valid !== false ? (cat === 'SCHEMA_WARNING' ? 'warn' : 'ok') : 'fail';
+          n.status = callStatus(result);
           n.last = { result, httpCode: http, duration };
+          if (isProductCodesRoute(n)) {
+            // Même route testée avec chaque typologie trouvée en amont ; le pire résultat l'emporte.
+            n.status = 'running'; applyStyles();
+            const variants = await runTypologyVariants(n, params);
+            n.last.variants = variants;
+            const worst = [callStatus(result), ...variants.map((v) => v.state)];
+            n.status = worst.includes('fail') ? 'fail' : worst.includes('warn') ? 'warn' : 'ok';
+          }
           // Réponse exploitable par les routes suivantes dès qu'elle est un succès HTTP avec un corps.
           if (http && http < 400 && result.responseBody !== undefined && result.responseBody !== null) responses.set(key, result.responseBody);
         }

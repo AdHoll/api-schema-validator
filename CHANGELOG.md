@@ -5,6 +5,15 @@ Toutes les modifications notables de ce projet sont documentées dans ce fichier
 Le format s'inspire de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 et le projet suit le [versionnage sémantique](https://semver.org/lang/fr/) (SemVer).
 
+## [1.7.0] - 2026-12-02
+
+### Ajouté
+- **Test complet : typologie de produit** : sélecteur (onglet « Données initiales » et étape Découverte) pour
+  choisir l'offre utilisée par les routes de calendrier : Auto (séance horaire, sinon séance journée),
+  Open, Daté avec séance (`isFullDay` vrai), Séance (créneau horaire). « Daté » (date sans séance) est
+  préparé mais désactivé. Choix mémorisé par cible. Aucune offre de la typologie : échec explicite.
+- `findProductCodes` est testée avec chaque typologie trouvée en amont (open, daté avec séance, séance) ;
+  le détail s'affiche dans « Typologies testées » et le pire résultat donne le statut de la route.
 ## [1.6.0] - 2026-12-02
 
 ### Modifié
