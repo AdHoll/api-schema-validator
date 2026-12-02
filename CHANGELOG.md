@@ -5,6 +5,15 @@ Toutes les modifications notables de ce projet sont documentées dans ce fichier
 Le format s'inspire de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 et le projet suit le [versionnage sémantique](https://semver.org/lang/fr/) (SemVer).
 
+## [1.6.0] - 2026-12-02
+
+### Modifié
+- **Champ « Client Secret » retiré de l'en-tête** (et la case « Mémoriser le secret ») : le secret se
+  définit uniquement dans l'onglet Environnements. L'en-tête affiche un voyant « Secret enregistré »
+  (vert) ou « Secret manquant » (ambre, lien vers l'onglet), aussi pour la cible B du comparatif.
+  Le secret est relu automatiquement du stockage sécurisé à la sélection de la cible ; un appel sans
+  secret affiche un message explicite au lieu d'échouer en authentification.
+
 ## [1.5.1] - 2026-12-02
 ### Corrigé
 - **Largeur des pages** : le cadre principal des pages Validateur, Environnements, Administration,

@@ -121,17 +121,11 @@
             <option value="" data-i18n="sec2.targetPh">-- Choisir une cible --</option>
           </select>
         </div>
-        <!-- Client Secret + case mémoriser -->
-        <div class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/80 px-2.5 py-1 text-xs">
-          <i class="fa-solid fa-key text-indigo-400"></i>
-          <input type="password" id="clientSecret" name="clientSecret"
-            placeholder="Client Secret" data-i18n-attr="placeholder:hdr.secret"
-            class="bg-transparent text-slate-200 text-xs font-mono focus:outline-none w-32 sm:w-40">
-          <label id="rememberSecretWrap" class="flex items-center gap-1 text-[10px] text-slate-400 cursor-pointer" title="" data-i18n-attr="title:sec2.rememberSecret">
-            <input type="checkbox" id="rememberSecret" class="accent-indigo-500 h-3 w-3 rounded">
-            <i class="fa-solid fa-floppy-disk"></i>
-          </label>
-        </div>
+        <!-- Voyant du secret de la cible : le secret se saisit et se consulte dans l'onglet Environnements.
+             Il est relu automatiquement du stockage sécurisé à la sélection de la cible. -->
+        <a id="secretStatus" href="/environments.html" class="hidden inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs transition border-slate-700 bg-slate-900/80 text-slate-400">
+          <i id="secretStatusIcon" class="fa-solid fa-key"></i><span id="secretStatusText"></span>
+        </a>
         <!-- Séparateur visuel -->
         <span class="hidden sm:inline-block w-px h-6 bg-slate-700"></span>
         <div class="text-xs bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-lg text-slate-400 flex items-center gap-2 whitespace-nowrap">
@@ -199,12 +193,11 @@
             <option value="" data-i18n="sec2.targetPh">-- Choisir une cible --</option>
           </select>
         </div>
-        <div class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/80 px-2.5 py-1 text-xs">
-          <i class="fa-solid fa-key text-fuchsia-400"></i>
-          <input type="password" id="clientSecretB" autocomplete="off"
-            placeholder="Client Secret" data-i18n-attr="placeholder:hdr.secret"
-            class="bg-transparent text-slate-200 text-xs font-mono focus:outline-none w-32 sm:w-40">
-        </div>
+        <a id="secretStatusB" href="/environments.html" class="hidden inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs transition border-slate-700 bg-slate-900/80 text-slate-400">
+          <i class="fa-solid fa-key"></i><span id="secretStatusBText"></span>
+        </a>
+        <!-- Valeur du secret de la cible B (relue du stockage sécurisé), jamais saisie ici -->
+        <input type="password" id="clientSecretB" autocomplete="off" tabindex="-1" class="hidden" aria-hidden="true">
       </div><!-- fin rangée 3 -->
     </header>
 
@@ -218,6 +211,9 @@
            cible, affichage URL, Client ID et Scope (déduits de la cible choisie), import de
            fichier YAML et historiques (fonctionnalités désactivées mais référencées sans garde). -->
       <div id="legacyConfigFields" class="hidden" aria-hidden="true">
+        <!-- Secret de la cible A : relu du stockage sécurisé à la sélection de la cible, jamais saisi ici.
+             Le champ reste (masqué) car de nombreux appels lisent sa valeur. -->
+        <input type="password" id="clientSecret" name="clientSecret" autocomplete="off" tabindex="-1">
         <input type="file" id="specFile" name="spec" accept=".yaml,.yml">
         <div id="yamlHistorySection" class="hidden">
           <button type="button" id="clearYamlHistoryBtn"></button>
@@ -704,7 +700,8 @@
       scopeInput.value = t.scope || 'b2c';
       if (envTypeInput && t.env) envTypeInput.value = t.env;
       if (typeof applyEnvColor === 'function') applyEnvColor();
-      clientSecretInput.value = '';   // le secret n'est jamais pré-rempli ; re-saisie requise
+      clientSecretInput.value = '';   // relu plus bas du stockage sécurisé (restoreEncryptedSecretForCurrentTarget)
+      updateSecretStatus();
       // Rejouer les restaurations liées à l'URL (params, bodies, historique, secret chiffré hors prod).
       loadParamValues();
       loadBodyValues();
@@ -712,23 +709,41 @@
       highlightAuthFields();
       renderTestHistory();
       renderFavorites();
-      updateRememberSecretVisibility();
       if (Array.isArray(detectedRoutes) && detectedRoutes.length) applySavedRouteSelection();
-      // Restaurer le secret chiffré mémorisé pour cette cible (hors prod).
+      // Relire le secret enregistré pour cette cible (stockage sécurisé).
       restoreEncryptedSecretForCurrentTarget();
       if (window.PM) window.PM.onTargetChanged();   // nouvelle vue manuelle
       if (window.AM) window.AM.onTargetChanged();   // carte « Test complet API »
     }
 
-    // Relit le secret mémorisé pour la cible courante (URL + Client ID), s'il existe.
+    // Relit le secret enregistré pour la cible courante (URL + Client ID) dans le stockage sécurisé.
     async function restoreEncryptedSecretForCurrentTarget() {
       try {
         const url = targetUrlInput.value.trim();
         if (!url) return;
         const dec = window.SecretStore ? await window.SecretStore.get(currentSecretKey(url, clientIdInput.value)) : null;
-        // On ne remplace pas un secret que l'utilisateur vient de saisir pendant l'attente.
-        if (dec && !clientSecretInput.value) { clientSecretInput.value = dec; if (rememberSecretInput) rememberSecretInput.checked = true; }
-      } catch { /* ignore */ }
+        // Si l'utilisateur a changé de cible pendant l'attente, cette réponse est périmée : on l'ignore.
+        if (url !== targetUrlInput.value.trim()) return;
+        clientSecretInput.value = dec || '';
+      } catch { /* ignore */ } finally { updateSecretStatus(); }
+    }
+
+    // Voyant du header : « Secret enregistré » (vert) ou « Secret manquant » (ambre, lien vers l'onglet
+    // Environnements). Masqué tant qu'aucune cible n'est choisie.
+    function updateSecretStatus() {
+      const el = document.getElementById('secretStatus');
+      if (!el) return;
+      const hasTarget = targetUrlInput.value.trim() !== '';
+      el.classList.toggle('hidden', !hasTarget);
+      if (!hasTarget) return;
+      const ok = clientSecretInput.value !== '';
+      el.className = `inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs transition ${ok
+        ? 'border-emerald-700 bg-emerald-950/40 text-emerald-300 hover:bg-emerald-950/70'
+        : 'border-amber-600 bg-amber-950/40 text-amber-300 hover:bg-amber-950/70'}`;
+      el.title = ok ? tr('hdr.secretOkTip', "Secret enregistré pour cette cible (consultable dans l'onglet Environnements)")
+        : tr('hdr.secretMissingTip', "Aucun secret enregistré pour cette cible : cliquez pour le définir dans l'onglet Environnements");
+      document.getElementById('secretStatusIcon').className = `fa-solid ${ok ? 'fa-key' : 'fa-triangle-exclamation'}`;
+      document.getElementById('secretStatusText').textContent = ok ? tr('hdr.secretOk', 'Secret enregistré') : tr('hdr.secretMissing', 'Secret manquant');
     }
 
     // Surligne le contour des champs d'authentification quand ils contiennent une valeur,
@@ -793,7 +808,6 @@
         if (!ok) { envTypeInput.value = 'dev'; }   // annulation → retour à dev (sûr)
       }
       if (typeof refreshScenarioList === 'function') refreshScenarioList();
-      if (typeof updateRememberSecretVisibility === 'function') updateRememberSecretVisibility();
     });
 
     /**
@@ -945,7 +959,6 @@
       highlightAuthFields();   // surligner les champs d'auth déjà pré-remplis
       renderTestHistory();     // afficher l'historique des derniers tests (par URL)
       renderFavorites();       // afficher les raccourcis favoris (par URL)
-      updateRememberSecretVisibility();   // masquer "mémoriser le secret" en prod
       // Afficher la version de l'application (traçabilité).
       fetch('/api/version').then(r => r.json()).then(d => {
         const el = document.getElementById('appVersion');
@@ -1049,14 +1062,6 @@
     // Les secrets ne sont plus dans le localStorage : ils vont dans le stockage sécurisé (SecretStore :
     // safeStorage / chiffrement Windows dans l'application de bureau), clé = URL + Client ID. Toutes les
     // consultations et modifications "en clair" se font dans l'onglet Environnements.
-    const rememberSecretInput = document.getElementById('rememberSecret');
-    const rememberSecretWrap = document.getElementById('rememberSecretWrap');
-
-    // La case « mémoriser le secret » est disponible dans tous les environnements, production comprise.
-    function updateRememberSecretVisibility() {
-      rememberSecretWrap.classList.remove('hidden');
-    }
-
     // Clé de stockage du secret de la cible courante (URL + Client ID).
     const currentSecretKey = (url, clientId) => window.SecretStore.targetKey(url, clientId);
     async function saveTargetConfig(targetUrl, clientId, scope) {
@@ -1064,12 +1069,7 @@
       let history = getSavedTargets();
       history = history.filter(item => item.targetUrl !== targetUrl);
       const entry = { targetUrl, clientId, scope, timestamp: new Date().toISOString() };
-      // Case cochée : le secret est mémorisé (ou mis à jour) dans le stockage sécurisé, production comprise.
-      // Case décochée : on ne supprime RIEN ici (un secret enregistré dans l'onglet Environnements ne doit
-      // pas disparaître parce que la case n'est pas cochée) ; l'oubli se fait dans l'onglet Environnements.
-      if (window.SecretStore && rememberSecretInput?.checked && clientSecretInput.value) {
-        await window.SecretStore.set(currentSecretKey(targetUrl, clientId), clientSecretInput.value);
-      }
+      // Le secret n'est plus géré ici : il se définit dans l'onglet Environnements.
       history.unshift(entry);
       if (history.length > 10) history = history.slice(0, 10);
       localStorage.setItem(STORAGE_KEY_URLS, JSON.stringify(history));
@@ -1100,10 +1100,7 @@
         scopeInput.value = selected.scope;
         // Restaurer le secret chiffré si présent ET hors production (jamais de secret en prod).
         clientSecretInput.value = '';
-        if (window.SecretStore) {
-          const dec = await window.SecretStore.get(currentSecretKey(selected.targetUrl, selected.clientId));
-          if (dec) { clientSecretInput.value = dec; if (rememberSecretInput) rememberSecretInput.checked = true; }
-        }
+        await restoreEncryptedSecretForCurrentTarget();
         // Restaurer les params + bodies sauvegardés pour cette URL
         loadParamValues();
         loadBodyValues();
@@ -4079,6 +4076,7 @@
       if (!sc) return;
       if (!cachedYamlContent) { alert(tr('scn.needYaml', 'Chargez d\'abord une spec YAML.')); return; }
       if (!targetUrlInput.value.trim()) { alert(tr('scn.needUrl', 'Renseignez l\'URL de l\'API cible.')); return; }
+      if (!clientSecretInput.value) { alert(tr('sec.noSecret', 'Aucun secret enregistré pour cette cible : définissez-le dans l\'onglet Environnements.')); return; }
 
       // En PRÉPROD, un scénario qui crée une vente (beginOrderTrans/confirmOrderTrans) écrit en
       // base : on demande confirmation avant de lancer. Oui = gris, Non = rouge.

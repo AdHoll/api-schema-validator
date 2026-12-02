@@ -85,9 +85,9 @@ $env:PORT=4000; .\VivAPI-Validator.exe
 
 ## 4. Sécurité — stockage du Client Secret
 
-Le Client Secret d'une cible se mémorise via la case « Mémoriser le secret » de l'en-tête ou,
-mieux, dans l'onglet **Environnements** (affichage / modification derrière le mot de passe du
-profil, valable 8 h, avec historique des modifications — jamais les valeurs).
+Le Client Secret d'une cible se définit dans l'onglet **Environnements** (affichage / modification
+derrière le mot de passe du profil, valable 8 h, avec historique des modifications, jamais les
+valeurs). L'en-tête n'affiche qu'un voyant « Secret enregistré / manquant ».
 
 Selon le mode d'exécution :
 

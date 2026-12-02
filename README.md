@@ -155,8 +155,8 @@ chiffrés par Windows (`safeStorage`) et rangés dans `%APPDATA%\VivAPI Validato
 production comprise. Clé de stockage : URL + Client ID de la cible.
 
 - **Les saisir / consulter** : onglet **Environnements** (déverrouillage par le mot de passe du
-  profil, 8 h). La case « Mémoriser le secret » de l'en-tête les enregistre aussi, mais ne
-  supprime jamais rien.
+  profil, 8 h). L'en-tête n'a plus de champ secret : un voyant indique si le secret de la cible
+  est enregistré (vert) ou manquant (ambre, lien vers l'onglet Environnements).
 - **Sauvegarde** : « Sauvegarder mes données » n'inclut jamais de secret en clair ; on peut les
   inclure en les chiffrant avec un mot de passe de sauvegarde (portable d'un poste à l'autre).
 - **Partage** : « Partager la cible courante » produit un bloc `VIVAPI-SHARE:1:…` chiffré par un

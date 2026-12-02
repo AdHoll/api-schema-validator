@@ -585,6 +585,7 @@
     const setResp = (v) => { t.resps[key] = v; };   // rattaché à la route appelée, même si on change de route entre-temps
     if (!c.baseUrl) { setResp({ error: T('pm.noTarget', 'Aucune cible sélectionnée.'), ts: stamp }); return; }
     if (typeof cachedYamlContent === 'undefined' || !cachedYamlContent) { setResp({ error: T('pm.noYaml', 'Aucune spec YAML chargée.'), ts: stamp }); return; }
+    if (!c.secret) { setResp({ error: T('sec.noSecret', "Aucun secret enregistré pour cette cible : définissez-le dans l'onglet Environnements."), ts: stamp }); return; }
     if (!overrideValid(tab)) {
       setResp({ error: T('pm.urlOutOfTarget', "L'URL doit commencer par la cible choisie : {base}", { base: c.baseUrl }), ts: stamp });
       return;
@@ -860,6 +861,19 @@
         if (dec) sec.value = dec;
       }
     } catch { /* ignore */ }
+    updateSecretStatusB(c);
+  }
+
+  // Voyant d'état du secret de la cible B (le secret se saisit dans l'onglet Environnements).
+  function updateSecretStatusB(c) {
+    const el = $('secretStatusB');
+    if (!el) return;
+    const ok = !!$('clientSecretB').value;
+    el.classList.toggle('hidden', !c.url);
+    el.className = el.className.replace(/\b(text-emerald-\d+|text-amber-\d+|text-slate-400)\b/g, '').replace(/\s+/g, ' ').trim() + (ok ? ' text-emerald-400' : ' text-amber-400');
+    const txt = $('secretStatusBText');
+    if (txt) txt.textContent = ok ? T('hdr.secretOk', 'Secret enregistré') : T('hdr.secretMissing', 'Secret manquant');
+    el.title = ok ? T('hdr.secretOkTip', 'Secret relu du stockage sécurisé') : T('hdr.secretMissingTip', "Aucun secret enregistré : définissez-le dans l'onglet Environnements");
   }
 
   async function onTargetBChange() {

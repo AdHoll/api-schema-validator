@@ -1478,6 +1478,7 @@
   async function runAll() {
     if (M.running) { M.stop = true; return; }
     if (!targetUrl() || !cachedYamlContent) return;
+    if (!clientSecretInput.value) { showNotice(T('sec.noSecret', "Aucun secret enregistré pour cette cible : définissez-le dans l'onglet Environnements."), true); return; }
     const missing = missingInitials();
     if (missing.length && typeof showConfirmModal === 'function') {
       const ok = await showConfirmModal({
