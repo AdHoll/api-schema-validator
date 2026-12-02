@@ -87,53 +87,12 @@
         </div>
       </section>
 
-      <!-- Cibles API -->
-      <section class="bg-slate-800/80 rounded-xl p-5 border border-slate-700/80 space-y-4" data-collapsible data-collapse-key="targets">
-        <button type="button" class="collapse-toggle w-full flex items-center gap-2 text-base font-semibold text-indigo-300">
-          <i class="fa-solid fa-chevron-down text-xs text-slate-400 transition-transform" data-collapse-chevron></i>
-          <i class="fa-solid fa-server"></i> <span data-i18n="admin.targetsTitle">Cibles API</span>
-        </button>
-        <div data-collapse-body class="space-y-4">
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2 items-end">
-          <div class="lg:col-span-2 flex flex-col gap-1">
-            <label class="text-[11px] text-slate-400" data-i18n="admin.tLabel">Libellé</label>
-            <input id="tLabel" class="bg-slate-900 border border-slate-700 rounded-md px-2 py-1.5 text-xs text-slate-200">
-          </div>
-          <div class="lg:col-span-2 flex flex-col gap-1">
-            <label class="text-[11px] text-slate-400" data-i18n="admin.tUrl">URL</label>
-            <input id="tUrl" placeholder="https://..." class="bg-slate-900 border border-slate-700 rounded-md px-2 py-1.5 text-xs text-slate-200 font-mono">
-          </div>
-          <div class="flex flex-col gap-1">
-            <label class="text-[11px] text-slate-400" data-i18n="admin.tClientId">Client ID</label>
-            <input id="tClientId" class="bg-slate-900 border border-slate-700 rounded-md px-2 py-1.5 text-xs text-slate-200 font-mono">
-          </div>
-          <div class="flex flex-col gap-1">
-            <label class="text-[11px] text-slate-400" data-i18n="admin.tScope">Scope</label>
-            <select id="tScope" class="bg-slate-900 border border-slate-700 rounded-md px-2 py-1.5 text-xs text-slate-200">
-              <option value="b2c">b2c</option><option value="b2b">b2b</option>
-            </select>
-          </div>
-          <div class="flex flex-col gap-1">
-            <label class="text-[11px] text-slate-400" data-i18n="admin.tEnv">Environnement</label>
-            <select id="tEnv" class="bg-slate-900 border border-slate-700 rounded-md px-2 py-1.5 text-xs text-slate-200">
-              <option value="dev">dev</option><option value="preprod">preprod</option><option value="prod">prod</option>
-            </select>
-          </div>
-          <div class="lg:col-span-6 flex flex-wrap items-center gap-2">
-            <button type="button" id="tAddBtn" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition">
-              <i class="fa-solid fa-plus mr-1"></i> <span data-add-label data-i18n="admin.tAdd">Ajouter la cible</span>
-            </button>
-            <button type="button" id="tCancelBtn" class="hidden text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-600 bg-slate-800 hover:bg-slate-700 text-slate-200 transition">
-              <i class="fa-solid fa-xmark mr-1"></i> <span data-i18n="common.cancel2">Annuler</span>
-            </button>
-            <span id="tFormTitle" class="text-[11px] text-indigo-300 italic"></span>
-            <span id="tProdNote" class="hidden ml-2 text-[10px] text-amber-400" data-i18n="admin.tProdNote">Les cibles de production ne peuvent être ajoutées que par un super admin.</span>
-          </div>
-        </div>
-        <div id="adminTargetsList" class="space-y-1.5"></div>
-        </div>
+      <!-- Cibles API : gérées dans l'onglet Environnements -->
+      <section class="bg-slate-800/80 rounded-xl p-5 border border-slate-700/80 flex flex-wrap items-center gap-3">
+        <i class="fa-solid fa-server text-indigo-300"></i>
+        <span class="text-sm text-slate-300" data-i18n="admin.targetsMoved">Les cibles API (URL, Client ID, secrets) se gèrent désormais dans l'onglet Environnements.</span>
+        <a href="/environments.html" class="ml-auto text-xs font-semibold px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition"><i class="fa-solid fa-arrow-right mr-1"></i><span data-i18n="nav.env">Environnements</span></a>
       </section>
-
       <!-- Mots de passe des profils (superadmin uniquement) -->
       <section id="adminPwdSection" class="hidden bg-slate-800/80 rounded-xl p-5 border border-slate-700/80 space-y-4" data-collapsible data-collapse-key="passwords">
         <button type="button" class="collapse-toggle w-full flex items-center gap-2 text-base font-semibold text-indigo-300">
@@ -334,60 +293,6 @@
       });
     }
 
-    // ── Cibles ───────────────────────────────────────────────────────────────
-    function renderTargets() {
-      const list = document.getElementById('adminTargetsList');
-      const targets = A.getTargets();
-      if (!targets.length) { list.innerHTML = `<p class="text-[11px] text-slate-500 italic">${tr('admin.noTarget','Aucune cible définie.')}</p>`; return; }
-      list.innerHTML = targets.map(t => `
-        <div class="flex items-center gap-2 text-[11px] bg-slate-900/90 border border-slate-700/70 rounded-lg px-2.5 py-1.5 ${editingTargetId === t.id ? 'ring-1 ring-indigo-500' : ''}">
-          <span class="font-mono text-[9px] px-1.5 py-0.5 rounded border border-slate-600 text-slate-400">${esc((t.env||'').toUpperCase())}</span>
-          <span class="font-semibold text-indigo-300">${esc(t.label)}</span>
-          <span class="text-slate-500 font-mono truncate flex-1">${esc(t.url)} · ${esc(t.clientId||'')} · ${esc(t.scope||'')}</span>
-          <button type="button" data-edit-target="${esc(t.id)}" class="text-slate-500 hover:text-indigo-400 transition" title="${tr('admin.tEdit','Modifier')}"><i class="fa-solid fa-pen"></i></button>
-          <button type="button" data-del-target="${esc(t.id)}" class="text-slate-500 hover:text-rose-400 transition" title="${tr('admin.tDelete','Supprimer')}"><i class="fa-solid fa-trash-can"></i></button>
-        </div>`).join('');
-      list.querySelectorAll('[data-del-target]').forEach(b => {
-        b.addEventListener('click', () => {
-          if (editingTargetId === b.dataset.delTarget) cancelTargetEdit();
-          A.removeTarget(b.dataset.delTarget); renderTargets();
-        });
-      });
-      list.querySelectorAll('[data-edit-target]').forEach(b => {
-        b.addEventListener('click', () => startTargetEdit(b.dataset.editTarget));
-      });
-    }
-
-    // Bascule le formulaire de cibles en mode « édition » : pré-remplit les champs.
-    let editingTargetId = null;
-    function startTargetEdit(id) {
-      const t = A.getTarget(id);
-      if (!t) return;
-      editingTargetId = id;
-      document.getElementById('tLabel').value = t.label || '';
-      document.getElementById('tUrl').value = t.url || '';
-      document.getElementById('tClientId').value = t.clientId || '';
-      document.getElementById('tScope').value = t.scope || 'b2c';
-      document.getElementById('tEnv').value = t.env || 'dev';
-      // Bascule le libellé du bouton + affiche « Annuler ».
-      const addBtn = document.getElementById('tAddBtn');
-      addBtn.querySelector('[data-add-label]').textContent = tr('admin.tSave', 'Enregistrer les modifications');
-      document.getElementById('tCancelBtn').classList.remove('hidden');
-      document.getElementById('tFormTitle').textContent = tr('admin.tEditing', 'Modification d\'une cible');
-      renderTargets();   // rafraîchit le surlignage de la ligne en cours d'édition
-      document.getElementById('tLabel').focus();
-    }
-    function cancelTargetEdit() {
-      editingTargetId = null;
-      ['tLabel','tUrl','tClientId'].forEach(id => document.getElementById(id).value = '');
-      document.getElementById('tScope').value = 'b2c';
-      document.getElementById('tEnv').value = 'dev';
-      document.getElementById('tAddBtn').querySelector('[data-add-label]').textContent = tr('admin.tAdd', 'Ajouter la cible');
-      document.getElementById('tCancelBtn').classList.add('hidden');
-      document.getElementById('tFormTitle').textContent = '';
-      renderTargets();
-    }
-
     // ── Mots de passe (superadmin) ─────────────────────────────────────────
     function renderPasswords() {
       const section = document.getElementById('adminPwdSection');
@@ -440,41 +345,16 @@
       denied.classList.add('hidden'); content.classList.remove('hidden');
 
       await renderMatrix();
-      renderTargets();
       renderPasswords();
 
       document.getElementById('adminSpecSelect').addEventListener('change', renderMatrix);
-
-      // Cibles : ajout OU mise à jour (selon editingTargetId)
-      document.getElementById('tAddBtn').addEventListener('click', () => {
-        const env = document.getElementById('tEnv').value;
-        if (env === 'prod' && !A.isSuperadmin()) { alert(tr('admin.tProdDenied', 'Seul un super admin peut ajouter une cible de production.')); return; }
-        const url = document.getElementById('tUrl').value.trim();
-        if (!url) { alert(tr('admin.tUrlRequired', "L'URL est obligatoire.")); return; }
-        const data = {
-          label: document.getElementById('tLabel').value.trim() || url,
-          url, clientId: document.getElementById('tClientId').value.trim(),
-          scope: document.getElementById('tScope').value, env,
-        };
-        if (editingTargetId) {
-          A.updateTarget(editingTargetId, data);
-          cancelTargetEdit();   // réinitialise le formulaire et rafraîchit la liste
-        } else {
-          A.addTarget(data);
-          ['tLabel','tUrl','tClientId'].forEach(id => document.getElementById(id).value = '');
-          renderTargets();
-        }
-      });
-      document.getElementById('tCancelBtn').addEventListener('click', cancelTargetEdit);
-      // Note prod réservée au superadmin
-      document.getElementById('tProdNote').classList.toggle('hidden', A.isSuperadmin());
 
       // Import / export
       document.getElementById('adminExportBtn').addEventListener('click', () => A.exportConfig());
       document.getElementById('adminImportBtn').addEventListener('click', () => document.getElementById('adminImportInput').click());
       document.getElementById('adminImportInput').addEventListener('change', async (e) => {
         const f = e.target.files?.[0]; if (!f) return;
-        try { A.importConfig(JSON.parse(await f.text())); await renderMatrix(); renderTargets(); renderPasswords(); alert(tr('admin.imported','Configuration importée.')); }
+        try { A.importConfig(JSON.parse(await f.text())); await renderMatrix(); renderPasswords(); alert(tr('admin.imported','Configuration importée.')); }
         catch { alert(tr('admin.importErr','Fichier JSON invalide.')); }
         e.target.value = '';
       });

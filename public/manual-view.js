@@ -23,7 +23,6 @@
   const LS_COMPARE = 'validator_pm_compare';
   const LS_LAST_ROUTE = 'validator_pm_last_route';
   const LS_TARGET_B = 'validator_pm_target_b';
-  const LS_URLS_HISTORY = 'validator_urls_history';      // même clé que STORAGE_KEY_URLS (index.html)
   const MAX_DIFF = 300;
 
   const METHOD_COLORS = {
@@ -854,12 +853,10 @@
     const sec = $('clientSecretB');
     sec.value = '';
     const c = ctx('B');
-    if (!c.url || c.env === 'prod') return;
+    if (!c.url) return;
     try {
-      const all = JSON.parse(localStorage.getItem(LS_URLS_HISTORY) || '[]');
-      const entry = Array.isArray(all) ? all.find((x) => x.targetUrl === c.url) : null;
-      if (entry && entry.encSecret && typeof decryptSecret === 'function') {
-        const dec = await decryptSecret(entry.encSecret);
+      if (window.SecretStore) {
+        const dec = await window.SecretStore.get(window.SecretStore.targetKey(c.url, c.clientId));
         if (dec) sec.value = dec;
       }
     } catch { /* ignore */ }

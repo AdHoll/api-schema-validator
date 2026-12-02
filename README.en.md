@@ -9,8 +9,15 @@ authentication (`client_credentials`), then **compare the responses against the 
 to detect discrepancies (missing required fields, undocumented fields, unimplemented optional
 fields, unexpected `null` values, etc.).
 
-An "API Status" page also lets you quickly test the OAuth2 token endpoint of several
+An "API Status" page (on hold; its server routes are **disabled by default**, set
+`VIVAPI_ENABLE_STATUS=1` to re-enable them) also lets you test the OAuth2 token endpoint of several
 environments, retrieving credentials from **Bitwarden** (via the `bw` CLI).
+
+Since 1.5.0 the desktop application (Windows installer, Electron) stores target secrets with
+Windows-protected `safeStorage`; targets, secrets (masked, unlocked with the profile password for
+8 h) and a change history are managed in the **Environments** tab. Backups include secrets only when
+encrypted with a backup password, and a target can be shared as a password-encrypted block.
+Details: see the French [README](./README.md).
 
 ## Features
 

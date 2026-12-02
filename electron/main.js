@@ -16,16 +16,19 @@
  */
 'use strict';
 
-const { app, BrowserWindow, Menu, dialog, shell } = require('electron');
+const { app, BrowserWindow, Menu, dialog, shell, safeStorage, ipcMain } = require('electron');
 const http = require('http');
 const net = require('net');
 const fs = require('fs');
 const path = require('path');
 
-const PORT = Number(process.env.VIVAPI_PORT) || 3417;
-const URL_BASE = `http://localhost:${PORT}`;
 const SMOKE_STEPS = process.env.VIVAPI_SMOKE_STEPS || '';
 const SMOKE_OUT = process.env.VIVAPI_SMOKE_OUT || '';
+// Test automatisé : jamais le profil ni le port de l'application réellement installée (elle peut
+// tourner en même temps). Profil jetable dans le dossier temporaire, port dédié.
+if (SMOKE_STEPS) app.setPath('userData', path.join(app.getPath('temp'), 'vivapi-smoke-profile'));
+const PORT = Number(process.env.VIVAPI_PORT) || (SMOKE_STEPS ? 3499 : 3417);
+const URL_BASE = `http://localhost:${PORT}`;
 
 let mainWindow = null;
 
@@ -69,8 +72,81 @@ function waitForServer(timeoutMs) {
   });
 }
 
+// ── Stockage sécurisé des secrets (safeStorage) ─────────────────────
+// Les secrets (Client Secret des cibles, mots de passe de compte des scénarios) sont chiffrés par
+// le système (Windows : DPAPI, clé liée au compte utilisateur) puis écrits dans secrets.json. Un
+// fichier copié sur un autre poste ou lu par un autre utilisateur Windows reste illisible.
+// Aucune clé n'est stockée par l'application.
+const secretsFile = () => path.join(app.getPath('userData'), 'secrets.json');
+
+function readSecretItems() {
+  try {
+    const j = JSON.parse(fs.readFileSync(secretsFile(), 'utf8'));
+    return j && j.items && typeof j.items === 'object' ? j.items : {};
+  } catch { return {}; }
+}
+
+function writeSecretItems(items) {
+  const file = secretsFile();
+  const tmp = `${file}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify({ v: 1, items }, null, 2), 'utf8');
+  fs.renameSync(tmp, file);   // écriture atomique : pas de fichier à moitié écrit
+}
+
+// Seule la page de l'application peut parler à ces canaux (jamais un autre site, une iframe tierce…).
+const trusted = (e) => !!(e.senderFrame && e.senderFrame.url && e.senderFrame.url.startsWith(URL_BASE));
+const validKey = (k) => typeof k === 'string' && k.length > 0 && k.length <= 600;
+
+function registerSecretHandlers() {
+  const canEncrypt = async () => { try { return await safeStorage.isAsyncEncryptionAvailable(); } catch { return false; } };
+
+  // Déchiffre une entrée. Si le système indique que la clé a changé (shouldReEncrypt), l'entrée est
+  // rechiffrée avec la nouvelle clé et réécrite.
+  async function decryptItem(items, key) {
+    const b = items[key];
+    if (!b) return null;
+    try {
+      const { result, shouldReEncrypt } = await safeStorage.decryptStringAsync(Buffer.from(b, 'base64'));
+      if (shouldReEncrypt) {
+        try { items[key] = (await safeStorage.encryptStringAsync(result)).toString('base64'); writeSecretItems(items); } catch { /* sans gravité */ }
+      }
+      return result;
+    } catch { return null; }
+  }
+
+  ipcMain.handle('secrets:available', async (e) => trusted(e) && (await canEncrypt()));
+  ipcMain.handle('secrets:get', async (e, key) => {
+    if (!trusted(e) || !validKey(key) || !(await canEncrypt())) return null;
+    return decryptItem(readSecretItems(), key);
+  });
+  ipcMain.handle('secrets:set', async (e, key, value) => {
+    if (!trusted(e) || !validKey(key) || typeof value !== 'string' || !(await canEncrypt())) return false;
+    const items = readSecretItems();
+    items[key] = (await safeStorage.encryptStringAsync(value)).toString('base64');
+    writeSecretItems(items);
+    return true;
+  });
+  ipcMain.handle('secrets:remove', (e, key) => {
+    if (!trusted(e) || !validKey(key)) return false;
+    const items = readSecretItems();
+    if (key in items) { delete items[key]; writeSecretItems(items); }
+    return true;
+  });
+  ipcMain.handle('secrets:all', async (e) => {
+    if (!trusted(e) || !(await canEncrypt())) return {};
+    const items = readSecretItems();
+    const out = {};
+    for (const k of Object.keys(items)) {
+      const v = await decryptItem(items, k);
+      if (v !== null) out[k] = v;   // entrée illisible (autre compte, autre poste) : ignorée
+    }
+    return out;
+  });
+}
+
 async function start() {
   app.setAppUserModelId('com.vivaticket.vivapi-validator');
+  registerSecretHandlers();
 
   if (!(await isPortFree(PORT))) {
     throw new Error(`Le port ${PORT} est déjà utilisé (une autre instance ou un autre programme).\n`
@@ -101,7 +177,11 @@ function createWindow() {
     icon: path.join(__dirname, '..', 'build', 'icon.png'),
     // En test automatisé la fenêtre reste cachée : sans cette option, Chromium suspend animations et
     // transitions, et les captures montrent des états intermédiaires.
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: !SMOKE_STEPS },
+    webPreferences: {
+      contextIsolation: true, nodeIntegration: false, sandbox: true,
+      preload: path.join(__dirname, 'preload.js'),
+      backgroundThrottling: !SMOKE_STEPS,
+    },
   });
 
   mainWindow.once('ready-to-show', () => { if (!SMOKE_STEPS) mainWindow.show(); });

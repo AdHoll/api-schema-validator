@@ -110,6 +110,9 @@
     if (Array.isArray(cfg.targets)) base.targets = cfg.targets.filter(t => t && t.url).map(t => ({
       id: t.id || `tgt-${Math.random().toString(36).slice(2, 8)}`,
       label: t.label || t.url, url: t.url, clientId: t.clientId || '', scope: t.scope || 'b2c', env: t.env || 'dev',
+      // Dernière modification de l'entrée (champs ou secret) : conservée à l'import / export.
+      ...(t.updatedAt ? { updatedAt: String(t.updatedAt) } : {}),
+      ...(t.updatedBy ? { updatedBy: String(t.updatedBy) } : {}),
     }));
     return base;
   }
@@ -140,11 +143,16 @@
       return true;
     }
     const ok = (await sha256(password)) === entry.passwordHash;
-    if (ok) setCurrentProfile(profile);
+    if (ok) {
+      setCurrentProfile(profile);
+      // Le mot de passe vient d'être saisi : l'accès aux secrets est déverrouillé d'emblée (8 h).
+      try { localStorage.setItem('vivapi_secret_unlock', JSON.stringify({ profile, exp: Date.now() + 8 * 60 * 60 * 1000 })); } catch { /* ignore */ }
+    }
     return ok;
   }
 
   function logout() {
+    try { localStorage.removeItem('vivapi_secret_unlock'); } catch { /* ignore */ }   // déconnexion = secrets reverrouillés
     try { localStorage.removeItem(SESSION_KEY); } catch { /* ignore */ }
     try { sessionStorage.removeItem(SESSION_KEY); } catch { /* ignore */ }
   }
@@ -282,6 +290,7 @@
     cfg.targets.push({
       id: t.id || `tgt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
       label: t.label || t.url, url: t.url, clientId: t.clientId || '', scope: t.scope || 'b2c', env: t.env || 'dev',
+      updatedAt: t.updatedAt || new Date().toISOString(), updatedBy: t.updatedBy || getCurrentProfile() || '',
     });
     return saveConfig(cfg);
   }
@@ -296,7 +305,7 @@
     const idx = (cfg.targets || []).findIndex(t => t.id === id);
     if (idx < 0) return false;
     const prev = cfg.targets[idx];
-    cfg.targets[idx] = {
+    const next = {
       ...prev,
       label: patch.label != null ? patch.label : prev.label,
       url: patch.url != null ? patch.url : prev.url,
@@ -304,9 +313,55 @@
       scope: patch.scope != null ? patch.scope : prev.scope,
       env: patch.env != null ? patch.env : prev.env,
     };
+    // Date / auteur de modification : seulement si un champ a réellement changé.
+    const changed = ['label', 'url', 'clientId', 'scope', 'env'].some(k => next[k] !== prev[k]);
+    if (changed) { next.updatedAt = new Date().toISOString(); next.updatedBy = getCurrentProfile() || ''; }
+    cfg.targets[idx] = next;
+    return saveConfig(cfg);
+  }
+  // Marque une cible comme modifiée (ex. son secret a changé) sans toucher à ses champs.
+  function touchTarget(id) {
+    const cfg = getConfig(); if (!cfg) return false;
+    const t = (cfg.targets || []).find(x => x.id === id);
+    if (!t) return false;
+    t.updatedAt = new Date().toISOString(); t.updatedBy = getCurrentProfile() || '';
     return saveConfig(cfg);
   }
   function getTarget(id) { return getTargets().find(t => t.id === id) || null; }
+
+  // ── Déverrouillage de l'accès aux secrets (affichage / modification) ───────
+  // L'utilisateur ressaisit le mot de passe de SON profil ; l'accès reste ouvert 8 h (une journée de
+  // travail : une ressaisie au plus par jour, sans laisser les secrets accessibles 24 h sur un poste
+  // resté ouvert). Garde-fou d'interface : il ne remplace pas la protection du stockage (safeStorage).
+  // Un profil sans mot de passe ne peut pas déverrouiller.
+  const UNLOCK_KEY = 'vivapi_secret_unlock';
+  const SECRET_UNLOCK_TTL_MS = 8 * 60 * 60 * 1000;
+  let failedUnlocks = 0; let blockedUntil = 0;
+
+  function secretsRemainingMs() {
+    try {
+      const d = JSON.parse(localStorage.getItem(UNLOCK_KEY) || 'null');
+      if (d && d.profile && d.profile === getCurrentProfile() && typeof d.exp === 'number' && d.exp > Date.now()) return d.exp - Date.now();
+    } catch { /* ignore */ }
+    return 0;
+  }
+  function lockSecrets() { try { localStorage.removeItem(UNLOCK_KEY); } catch { /* ignore */ } }
+  // Renvoie { ok } ou { ok:false, reason:'nopwd'|'bad'|'wait'|'noprofile', waitMs? }
+  async function unlockSecrets(password) {
+    const profile = getCurrentProfile();
+    if (!profile) return { ok: false, reason: 'noprofile' };
+    if (!hasPassword(profile)) return { ok: false, reason: 'nopwd' };
+    if (Date.now() < blockedUntil) return { ok: false, reason: 'wait', waitMs: blockedUntil - Date.now() };
+    const entry = getConfig().profiles[profile];
+    if ((await sha256(password)) !== entry.passwordHash) {
+      failedUnlocks++;
+      if (failedUnlocks >= 5) { blockedUntil = Date.now() + 30000; failedUnlocks = 0; }   // freine les essais répétés
+      return { ok: false, reason: 'bad' };
+    }
+    failedUnlocks = 0;
+    try { localStorage.setItem(UNLOCK_KEY, JSON.stringify({ profile, exp: Date.now() + SECRET_UNLOCK_TTL_MS })); } catch { /* ignore */ }
+    return { ok: true };
+  }
 
   window.Auth = {
     PROFILES, RESTRICTABLE, ADMIN_PROFILES, PERM_FAMILIES, ENVIRONMENTS, SCENARIOS,
@@ -315,7 +370,8 @@
     initSuperadmin, login, logout, getCurrentProfile, setCurrentProfile,
     getSecurityQuestion, verifySecurityAnswer, resetPassword, setProfilePassword, hasPassword,
     isAdmin, isSuperadmin, isRestrictable, isAllowed, allowedList,
-    setPermission, getPermission, getTargets, getTarget, addTarget, updateTarget, removeTarget,
+    setPermission, getPermission, getTargets, getTarget, addTarget, updateTarget, touchTarget, removeTarget,
+    unlockSecrets, lockSecrets, secretsRemainingMs, SECRET_UNLOCK_TTL_MS,
     exportConfig, importConfig,
   };
 })();

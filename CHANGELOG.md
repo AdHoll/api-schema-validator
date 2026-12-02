@@ -5,6 +5,44 @@ Toutes les modifications notables de ce projet sont documentées dans ce fichier
 Le format s'inspire de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 et le projet suit le [versionnage sémantique](https://semver.org/lang/fr/) (SemVer).
 
+## [1.5.0] - 2026-12-02
+### Ajouté
+- **Onglet « Environnements »** : tableau de toutes les cibles (environnement, libellé, URL, Client
+  ID, scope, secret, date et auteur de dernière modification). Les secrets sont masqués ; les
+  afficher (remasquage automatique après 30 s), les copier, les définir ou les supprimer exige
+  d'avoir déverrouillé l'accès avec le **mot de passe de son profil** (valable 8 h ; une connexion
+  par mot de passe déverrouille d'emblée ; 5 essais puis 30 s d'attente). Chaque profil ne voit que
+  les environnements qui lui sont autorisés ; un profil sans mot de passe ne peut pas déverrouiller.
+- **Historique des modifications** des environnements : qui, quand, quoi (ancienne → nouvelle valeur
+  des champs) ; pour les secrets, uniquement « défini / modifié / supprimé / affiché », jamais la
+  valeur. Local au poste, inclus dans « Sauvegarder mes données » (1000 dernières entrées).
+- **Secrets protégés** : dans l'application de bureau, le Client Secret et les mots de passe de
+  compte des scénarios sont chiffrés par Windows (Electron `safeStorage`, clé liée au compte
+  utilisateur) dans `secrets.json`, et plus dans le `localStorage`. Migration automatique des
+  anciens secrets au premier lancement. Les secrets de **production** peuvent désormais être
+  enregistrés (les mots de passe de compte des scénarios restent non mémorisés en production).
+  Clé de stockage d'un secret de cible : URL + Client ID (deux cibles à la même URL ont chacune
+  leur secret).
+- **Sauvegarde / restauration** : « Sauvegarder mes données » n'inclut plus jamais de secret en
+  clair ; option d'inclure les secrets chiffrés par un mot de passe de sauvegarde (PBKDF2-SHA256
+  600 000 itérations + AES-256-GCM), restaurables sur un autre poste, y compris depuis l'écran de
+  première configuration.
+- **Partage d'une cible** (URL, Client ID, scope, environnement, secret) : bloc
+  `VIVAPI-SHARE:1:…` chiffré par un mot de passe de partage généré (≈116 bits), avec validité
+  (1 h / 24 h / 7 j / sans limite) contrôlée par l'application du destinataire, et import d'un bloc
+  reçu (création ou mise à jour de la cible).
+- Date et auteur de modification (`updatedAt`, `updatedBy`) sur les cibles de la configuration.
+### Modifié
+- La gestion des **cibles** (ajout, modification, suppression) quitte la page Administration pour
+  l'onglet Environnements (règles inchangées : administrateurs ; production réservée au super admin).
+- La case « Mémoriser le secret » de l'en-tête est disponible dans tous les environnements et ne
+  supprime plus jamais un secret (l'oubli se fait dans l'onglet Environnements).
+### Sécurité
+- Les routes serveur `/api/status/*` (Bitwarden, sans authentification et avec CORS ouvert) ne sont
+  plus montées par défaut : `VIVAPI_ENABLE_STATUS=1` pour les réactiver.
+- En mode test automatisé, l'application de bureau utilise un profil et un port (3499) dédiés et ne
+  touche plus au profil de l'application installée.
+
 ## [1.4.0] - 2026-12-01
 ### Ajouté
 - **Application de bureau (Electron) + installeur Windows** : l'outil s'ouvre dans sa propre

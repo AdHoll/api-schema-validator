@@ -67,6 +67,9 @@
           <a href="/status.html" id="navStatus" class="nav-tab hidden px-3.5 py-1.5 rounded-md transition text-slate-400 hover:text-slate-200">
             <i class="fa-solid fa-heart-pulse mr-1.5"></i> <span data-i18n="nav.status">Statut des APIs</span>
           </a>
+          <a href="/environments.html" id="navEnv" class="px-3.5 py-1.5 rounded-md transition text-slate-400 hover:text-slate-200">
+            <i class="fa-solid fa-server mr-1.5"></i> <span data-i18n="nav.env">Environnements</span>
+          </a>
           <a href="/docs.html" id="navDocs" class="px-3.5 py-1.5 rounded-md transition text-slate-400 hover:text-slate-200">
             <i class="fa-solid fa-book mr-1.5"></i> <span data-i18n="nav.docs">Documentation</span>
           </a>
@@ -153,6 +156,15 @@
             <i class="fa-solid fa-box-open"></i>
           </button>
           <input type="file" id="dataImportInput" accept="application/json,.json" class="hidden">
+        </div>
+        <!-- Partage d'une cible (URL, Client ID, secret) chiffré par un mot de passe de partage -->
+        <div id="shareWrap" class="inline-flex rounded-lg border border-slate-700 bg-slate-900/80 p-1 text-xs">
+          <button type="button" id="shareTargetBtn" class="px-2.5 py-1 rounded-md text-slate-400 hover:text-indigo-300 transition" title="" data-i18n-attr="title:sec.btnShare">
+            <i class="fa-solid fa-share-nodes"></i>
+          </button>
+          <button type="button" id="importTargetBtn" class="px-2.5 py-1 rounded-md text-slate-400 hover:text-indigo-300 transition" title="" data-i18n-attr="title:sec.btnReceive">
+            <i class="fa-solid fa-inbox"></i>
+          </button>
         </div>
         <!-- Outils de la vue manuelle (visibles uniquement en mode Manuel) : comparatif + envoi -->
         <div id="pmHeaderTools" class="hidden inline-flex items-center gap-2">
@@ -708,18 +720,14 @@
       if (window.AM) window.AM.onTargetChanged();   // carte « Test complet API »
     }
 
-    // Déchiffre et restaure le secret mémorisé pour l'URL courante (hors prod), s'il existe.
+    // Relit le secret mémorisé pour la cible courante (URL + Client ID), s'il existe.
     async function restoreEncryptedSecretForCurrentTarget() {
       try {
-        if (currentEnv() === 'prod') return;
         const url = targetUrlInput.value.trim();
         if (!url) return;
-        const all = JSON.parse(localStorage.getItem(STORAGE_KEY_URLS) || '[]');
-        const entry = Array.isArray(all) ? all.find(x => x.targetUrl === url) : null;
-        if (entry?.encSecret) {
-          const dec = await decryptSecret(entry.encSecret);
-          if (dec) { clientSecretInput.value = dec; if (rememberSecretInput) rememberSecretInput.checked = true; }
-        }
+        const dec = window.SecretStore ? await window.SecretStore.get(currentSecretKey(url, clientIdInput.value)) : null;
+        // On ne remplace pas un secret que l'utilisateur vient de saisir pendant l'attente.
+        if (dec && !clientSecretInput.value) { clientSecretInput.value = dec; if (rememberSecretInput) rememberSecretInput.checked = true; }
       } catch { /* ignore */ }
     }
 
@@ -1037,60 +1045,30 @@
       }
     }
 
-    // ── Chiffrement local du Client Secret (WebCrypto AES-GCM) ─────────────────
-    // ATTENTION : la clé est dérivée d'une phrase fixe embarquée dans l'application. Il s'agit
-    // donc d'une OBFUSCATION locale (le secret n'apparaît pas en clair dans le localStorage),
-    // PAS d'une protection forte : quelqu'un ayant accès au poste peut théoriquement le déchiffrer.
-    // Le secret n'est JAMAIS mémorisé en environnement de production (re-saisie obligatoire).
+    // ── Mémorisation du Client Secret ────────────────────────────────────────
+    // Les secrets ne sont plus dans le localStorage : ils vont dans le stockage sécurisé (SecretStore :
+    // safeStorage / chiffrement Windows dans l'application de bureau), clé = URL + Client ID. Toutes les
+    // consultations et modifications "en clair" se font dans l'onglet Environnements.
     const rememberSecretInput = document.getElementById('rememberSecret');
     const rememberSecretWrap = document.getElementById('rememberSecretWrap');
-    const SECRET_PASSPHRASE = 'vivapi-validator-local-v1';   // sel/obfuscation locale
 
-    async function deriveKey() {
-      const enc = new TextEncoder();
-      const baseKey = await crypto.subtle.importKey('raw', enc.encode(SECRET_PASSPHRASE), 'PBKDF2', false, ['deriveKey']);
-      return crypto.subtle.deriveKey(
-        { name: 'PBKDF2', salt: enc.encode('vivapi-salt'), iterations: 100000, hash: 'SHA-256' },
-        baseKey, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']
-      );
-    }
-    const b64 = {
-      enc: (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))),
-      dec: (str) => Uint8Array.from(atob(str), c => c.charCodeAt(0)),
-    };
-    async function encryptSecret(plain) {
-      try {
-        const key = await deriveKey();
-        const iv = crypto.getRandomValues(new Uint8Array(12));
-        const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(plain));
-        return `${b64.enc(iv)}:${b64.enc(ct)}`;
-      } catch { return null; }
-    }
-    async function decryptSecret(payload) {
-      try {
-        const [ivB64, ctB64] = String(payload).split(':');
-        const key = await deriveKey();
-        const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64.dec(ivB64) }, key, b64.dec(ctB64));
-        return new TextDecoder().decode(pt);
-      } catch { return null; }
-    }
-
-    // Affiche/masque la case "mémoriser le secret" selon l'environnement (jamais en prod).
+    // La case « mémoriser le secret » est disponible dans tous les environnements, production comprise.
     function updateRememberSecretVisibility() {
-      const isProd = currentEnv() === 'prod';
-      rememberSecretWrap.classList.toggle('hidden', isProd);
-      if (isProd && rememberSecretInput) rememberSecretInput.checked = false;
+      rememberSecretWrap.classList.remove('hidden');
     }
 
+    // Clé de stockage du secret de la cible courante (URL + Client ID).
+    const currentSecretKey = (url, clientId) => window.SecretStore.targetKey(url, clientId);
     async function saveTargetConfig(targetUrl, clientId, scope) {
       if (!targetUrl) return;
       let history = getSavedTargets();
       history = history.filter(item => item.targetUrl !== targetUrl);
       const entry = { targetUrl, clientId, scope, timestamp: new Date().toISOString() };
-      // Secret mémorisé (chiffré) UNIQUEMENT hors prod et si la case est cochée.
-      if (currentEnv() !== 'prod' && rememberSecretInput?.checked && clientSecretInput.value) {
-        const enc = await encryptSecret(clientSecretInput.value);
-        if (enc) { entry.encSecret = enc; entry.encEnv = currentEnv(); }
+      // Case cochée : le secret est mémorisé (ou mis à jour) dans le stockage sécurisé, production comprise.
+      // Case décochée : on ne supprime RIEN ici (un secret enregistré dans l'onglet Environnements ne doit
+      // pas disparaître parce que la case n'est pas cochée) ; l'oubli se fait dans l'onglet Environnements.
+      if (window.SecretStore && rememberSecretInput?.checked && clientSecretInput.value) {
+        await window.SecretStore.set(currentSecretKey(targetUrl, clientId), clientSecretInput.value);
       }
       history.unshift(entry);
       if (history.length > 10) history = history.slice(0, 10);
@@ -1122,8 +1100,8 @@
         scopeInput.value = selected.scope;
         // Restaurer le secret chiffré si présent ET hors production (jamais de secret en prod).
         clientSecretInput.value = '';
-        if (selected.encSecret && currentEnv() !== 'prod') {
-          const dec = await decryptSecret(selected.encSecret);
+        if (window.SecretStore) {
+          const dec = await window.SecretStore.get(currentSecretKey(selected.targetUrl, selected.clientId));
           if (dec) { clientSecretInput.value = dec; if (rememberSecretInput) rememberSecretInput.checked = true; }
         }
         // Restaurer les params + bodies sauvegardés pour cette URL
@@ -3929,10 +3907,10 @@
         const all = JSON.parse(localStorage.getItem(STORAGE_KEY_SCENARIO_CREDS) || '{}');
         const entry = {};
         if (u && u.value.trim()) entry.username = u.value.trim();
-        // Mot de passe : chiffré hors prod uniquement.
-        if (p && p.value && currentEnv() !== 'prod') {
-          const enc = await encryptSecret(p.value);
-          if (enc) { entry.encPassword = enc; entry.encEnv = currentEnv(); }
+        // Mot de passe : stockage sécurisé, hors prod uniquement (jamais en production).
+        if (window.SecretStore && p) {
+          if (p.value && currentEnv() !== 'prod') await window.SecretStore.set('scn:' + url, p.value);
+          else if (!p.value) await window.SecretStore.remove('scn:' + url);
         }
         if (Object.keys(entry).length) { all[url] = entry; }
         else delete all[url];
@@ -3948,14 +3926,13 @@
       if (!u && !p) return;
       try {
         const all = JSON.parse(localStorage.getItem(STORAGE_KEY_SCENARIO_CREDS) || '{}');
-        const entry = all[url];
-        if (!entry) return;
+        const entry = all[url] || {};
         // Identifiant : re-proposé seulement si l'utilisateur n'a rien saisi.
         if (u && !u.value && entry.username) u.value = entry.username;
-        // Mot de passe : déchiffré hors prod uniquement (jamais restauré en prod).
-        if (p && !p.value && entry.encPassword && currentEnv() !== 'prod') {
-          const dec = await decryptSecret(entry.encPassword);
-          if (dec) p.value = dec;
+        // Mot de passe : relu du stockage sécurisé, hors prod uniquement (jamais restauré en prod).
+        if (p && !p.value && currentEnv() !== 'prod' && window.SecretStore) {
+          const dec = await window.SecretStore.get('scn:' + url);
+          if (dec && !p.value) p.value = dec;
         }
       } catch { /* silencieux */ }
     }
@@ -6181,6 +6158,9 @@
       window.Login.ensureAuth();
     }
   </script>
+  <script src="/env-audit.js"></script>
+  <script src="/secret-store.js"></script>
+  <script src="/secret-ui.js"></script>
   <script src="/manual-view.js"></script>
   <script src="/api-map.js"></script>
   <script src="/data-io.js"></script>

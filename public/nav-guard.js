@@ -40,6 +40,18 @@
     bar.appendChild(a);
   }
 
+  // Onglet « Environnements » : injecté juste après « Validateur » sur les pages qui ne l'ont pas en dur.
+  function injectEnvTab() {
+    const validatorLink = document.querySelector('a[href="/index.html"]');
+    const bar = validatorLink ? validatorLink.parentElement : null;
+    if (!bar || bar.querySelector('a[href="/environments.html"]')) return;
+    const a = document.createElement('a');
+    a.href = '/environments.html';
+    a.className = 'px-3.5 py-1.5 rounded-md transition text-slate-400 hover:text-slate-200';
+    a.innerHTML = `<i class="fa-solid fa-server mr-1.5"></i> <span>${T('nav.env', 'Environnements')}</span>`;
+    validatorLink.after(a);
+  }
+
   function applyGuard() {
     const requiresAuth = document.body.hasAttribute('data-requires-auth');
     const profile = window.Auth.getCurrentProfile();
@@ -54,6 +66,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
+    injectEnvTab();
     injectAdminTab();
     applyGuard();
     if (window.Login) window.Login.onChange(() => { injectAdminTab(); applyGuard(); });

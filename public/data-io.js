@@ -27,7 +27,7 @@
   const keyAllowed = (k, includeConfig) =>
     k.startsWith(DATA_PREFIX) || SHARED_KEYS.includes(k) || (includeConfig && k === CONFIG_KEY);
 
-  function exportAll() {
+  async function exportAll() {
     const includeConfig = isAdmin();
     const data = {};
     for (let i = 0; i < localStorage.length; i++) {
@@ -40,6 +40,15 @@
       includesConfig: includeConfig && CONFIG_KEY in data,
       data,
     };
+
+    // Secrets : jamais en clair dans la sauvegarde. Inclus seulement si l'utilisateur choisit un mot de
+    // passe de sauvegarde (chiffrement par mot de passe, portable d'un poste à l'autre).
+    if (window.SecretStore && window.SecretUI) {
+      const secrets = await window.SecretStore.all();
+      const choice = await window.SecretUI.backupOptions(Object.keys(secrets).length);
+      if (!choice) return;   // annulé
+      if (choice.password) payload.secrets = await window.SecretStore.seal(secrets, choice.password);
+    }
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -83,6 +92,10 @@
     }) : confirm(T('data.confirmMsg', 'Restaurer {n} entrée(s) ?', { n: total }));
     if (!ok) return;
     restore(payload, { includeConfig: admin });
+    // Secrets d'une sauvegarde protégée : demande du mot de passe de sauvegarde (réessai possible).
+    let nSecrets = 0;
+    if (payload.secrets && window.SecretUI) nSecrets = await window.SecretUI.restoreBackupSecrets(payload);
+    if (nSecrets) alert(T('sec.rsDone', '{n} secret(s) restauré(s).', { n: nSecrets }));
     location.reload();   // l'interface relit tout le localStorage au chargement
   }
 
@@ -97,7 +110,16 @@
   }
 
   // API utilisée aussi par l'écran de première configuration (login.js).
-  window.LocalData = { FORMAT, isValid: valid, restore, exportAll };
+  // Restaure les secrets d'une sauvegarde protégée (demande le mot de passe). Utilisé aussi par login.js.
+  async function restoreSecrets(payload) {
+    // Une ancienne sauvegarde ramène d'anciens champs chiffrés (encSecret / encPassword) : on les
+    // bascule tout de suite dans le stockage sécurisé, sans attendre le prochain chargement.
+    if (window.SecretStore) await window.SecretStore.migrate();
+    if (!payload || !payload.secrets || !window.SecretUI) return 0;
+    return window.SecretUI.restoreBackupSecrets(payload);
+  }
+
+  window.LocalData = { FORMAT, isValid: valid, restore, restoreSecrets, exportAll };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

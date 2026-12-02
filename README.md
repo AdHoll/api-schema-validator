@@ -9,8 +9,10 @@ une API réelle en s'authentifiant en OAuth2 (`client_credentials`), puis de **c
 réponses au schéma attendu** afin de détecter les écarts (champs requis manquants, champs non
 documentés, champs optionnels non implémentés, valeurs `null` inattendues, etc.).
 
-Une page « Statut des APIs » permet par ailleurs de tester rapidement la route de token OAuth2
+Une page « Statut des APIs » (mise en stand-by, routes serveur **désactivées par défaut** :
+`VIVAPI_ENABLE_STATUS=1` pour les réactiver) permet par ailleurs de tester la route de token OAuth2
 de plusieurs environnements, en récupérant les identifiants depuis **Bitwarden** (via la CLI `bw`).
+Les cibles et leurs secrets se gèrent désormais dans l'onglet **Environnements**.
 
 ## Fonctionnalités
 
@@ -24,8 +26,20 @@ de plusieurs environnements, en récupérant les identifiants depuis **Bitwarden
   - `undocumented` — champ présent dans la réponse mais absent du YAML (non bloquant)
   - `notImplemented` — champ optionnel du YAML absent de la réponse (non bloquant)
 - **Bibliothèque de specs** embarquée (`spec-library/`), triée par version (sémantique).
-- **Page Statut des APIs** : test de la route token OAuth2 par cible, identifiants résolus
-  depuis Bitwarden (organisation + collection + nom d'entrée).
+- **Mode Manuel façon Postman** : routes par tag, barre d'URL éditable, paramètres mémorisables
+  par cible, éditeur de corps JSON, réponse sous la requête ; **mode comparatif** A / B (deux
+  cibles, deux réponses côte à côte, diff JSON).
+- **Test complet** : carte interactive des routes avec liens « champ de réponse → paramètre »
+  pré-remplis et modifiables, données initiales à saisir par cible, exécution dans l'ordre des
+  dépendances ; la carte est propre à une version de spec et s'exporte / s'importe.
+- **Onglet Environnements** : toutes les cibles (URL, Client ID, scope) et leurs secrets, masqués
+  par défaut ; afficher / modifier un secret demande le mot de passe du profil (valable 8 h) ;
+  historique des modifications (jamais les valeurs des secrets).
+- **Secrets protégés** (application de bureau) : chiffrés par Windows via Electron `safeStorage`,
+  liés au compte utilisateur ; sauvegarde des données avec secrets chiffrés par mot de passe ;
+  partage d'une cible (URL, Client ID, secret) par bloc chiffré + mot de passe de partage.
+- **Page Statut des APIs** (en stand-by) : test de la route token OAuth2 par cible, identifiants
+  résolus depuis Bitwarden (organisation + collection + nom d'entrée).
 - **Journalisation** des appels dans `logs/`, avec masquage automatique des secrets
   (`client_secret`, `password`, `token`, `access_token`, `authorization`).
 
@@ -134,12 +148,24 @@ npm run dist   # → release/installer/VivAPI-Validator-Setup-<version>.exe
   configuration (le fichier de sauvegarde est accepté), soit « Restaurer mes données ».
 - L'installeur n'est pas signé : Windows SmartScreen peut afficher un avertissement.
 
-### Mémorisation du Client Secret
+### Secrets (Client Secret des cibles)
 
-La case « Mémoriser le secret » stocke le Client Secret **chiffré** (AES-GCM) dans le
-navigateur, uniquement en **dev/préprod** ; en **production** le secret n'est jamais mémorisé.
-Il s'agit d'une obfuscation locale, pas d'un coffre-fort — voir la note de sécurité du guide
-de déploiement.
+Les secrets ne sont **plus** dans le `localStorage`. Dans l'application de bureau, ils sont
+chiffrés par Windows (`safeStorage`) et rangés dans `%APPDATA%\VivAPI Validator\secrets.json`,
+production comprise. Clé de stockage : URL + Client ID de la cible.
+
+- **Les saisir / consulter** : onglet **Environnements** (déverrouillage par le mot de passe du
+  profil, 8 h). La case « Mémoriser le secret » de l'en-tête les enregistre aussi, mais ne
+  supprime jamais rien.
+- **Sauvegarde** : « Sauvegarder mes données » n'inclut jamais de secret en clair ; on peut les
+  inclure en les chiffrant avec un mot de passe de sauvegarde (portable d'un poste à l'autre).
+- **Partage** : « Partager la cible courante » produit un bloc `VIVAPI-SHARE:1:…` chiffré par un
+  mot de passe généré, à transmettre par un **autre canal**. L'expiration n'est contrôlée que par
+  l'application du destinataire (pas de révocation possible, faute de serveur).
+- **Hors application de bureau** (navigateur), repli sur une obfuscation locale : la clé est dans
+  le code, ce n'est pas une protection forte.
+- Le mot de passe du profil est un garde-fou d'interface : la protection réelle est celle de
+  Windows (un autre utilisateur ou un autre poste ne peut pas déchiffrer).
 
 ## Structure du projet
 

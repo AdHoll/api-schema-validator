@@ -23,8 +23,11 @@ app.get("/api/version", (_req, res) => res.json({ version: APP_VERSION }));
 
 // Préfixe '/api' pour le routeur (déclaré AVANT le statique pour que les routes API priment).
 app.use("/api", validatorRouter);
-// Routeur de la page "Statut des APIs" (Bitwarden + test token)
-app.use("/api/status", apiStatusRouter);
+// Routeur de la page "Statut des APIs" (Bitwarden + test token).
+// DÉSACTIVÉ par défaut : la page est en stand-by côté interface, mais ces routes (sans authentification,
+// avec CORS ouvert) permettaient à n'importe quel site web de piloter la CLI Bitwarden locale.
+// Réactivable explicitement avec VIVAPI_ENABLE_STATUS=1 (voir l'analyse de sécurité avant de le faire).
+if (process.env.VIVAPI_ENABLE_STATUS === "1") app.use("/api/status", apiStatusRouter);
 
 // ── Service des fichiers statiques (public/) ──────────────────────────────
 // On n'utilise PAS express.static : son moteur (send) ne lit pas de façon fiable depuis le

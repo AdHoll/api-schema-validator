@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="fr" class="h-full bg-slate-900">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VivAPI Unified Validator — Environnements</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="/auth.js"></script>
+  <script src="/login.js"></script>
+  <script src="/nav-guard.js"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col font-sans" data-requires-auth>
+
+  <div class="w-full max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-grow flex flex-col gap-5">
+
+    <!-- Header + onglets -->
+    <header class="border-b-2 border-slate-700 pb-4 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+      <div class="flex items-center gap-4 flex-shrink-0">
+        <img src="/logo.svg" alt="VivAPI Unified Validator" class="h-12 sm:h-14 w-auto flex-shrink-0">
+        <p class="text-slate-400 text-xs sm:text-sm hidden xl:block max-w-sm" data-i18n="env.subtitle">
+          Cibles, identifiants et secrets de tous les environnements
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center justify-end gap-2">
+        <div class="inline-flex rounded-lg border border-slate-700 bg-slate-900/80 p-1 text-xs font-semibold">
+          <a href="/index.html" class="px-3.5 py-1.5 rounded-md transition text-slate-400 hover:text-slate-200">
+            <i class="fa-solid fa-list-check mr-1.5"></i> <span data-i18n="nav.validator">Validateur</span>
+          </a>
+          <a href="/environments.html" class="px-3.5 py-1.5 rounded-md transition bg-indigo-600 text-white">
+            <i class="fa-solid fa-server mr-1.5"></i> <span data-i18n="nav.env">Environnements</span>
+          </a>
+          <a href="/docs.html" class="px-3.5 py-1.5 rounded-md transition text-slate-400 hover:text-slate-200">
+            <i class="fa-solid fa-book mr-1.5"></i> <span data-i18n="nav.docs">Documentation</span>
+          </a>
+          <a href="/admin.html" class="hidden px-3.5 py-1.5 rounded-md transition text-slate-400 hover:text-slate-200">
+            <i class="fa-solid fa-user-gear mr-1.5"></i> <span data-i18n="nav.admin">Administration</span>
+          </a>
+        </div>
+        <span class="hidden sm:inline-block w-px h-6 bg-slate-700"></span>
+        <div class="lang-switcher"></div>
+      </div>
+    </header>
+
+    <div id="envContent" class="flex flex-col gap-5" data-guarded>
+      <!-- Verrouillage des secrets -->
+      <div id="envBanner"></div>
+
+      <!-- Filtres -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div id="envFilters" class="flex flex-wrap items-center gap-1.5"></div>
+        <div class="relative">
+          <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-[10px] pointer-events-none"></i>
+          <input id="envSearch" type="text" autocomplete="off" class="w-56 bg-slate-800 border border-slate-700 rounded-lg pl-7 pr-2 py-1.5 text-xs font-mono text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500">
+        </div>
+        <button type="button" id="envAddBtn" class="hidden ml-auto text-xs font-semibold px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition">
+          <i class="fa-solid fa-plus mr-1"></i> <span data-i18n="env.add">Ajouter une cible</span>
+        </button>
+      </div>
+
+      <!-- Tableau des environnements -->
+      <div class="bg-slate-800/80 rounded-xl border border-slate-700/80 overflow-x-auto">
+        <table class="w-full text-xs text-left">
+          <thead>
+            <tr class="text-[10px] uppercase tracking-wide text-slate-500 bg-slate-900/60 border-b border-slate-700">
+              <th class="px-3 py-2 font-semibold" data-i18n="env.colEnv">Env.</th>
+              <th class="px-3 py-2 font-semibold" data-i18n="env.colLabel">Libellé</th>
+              <th class="px-3 py-2 font-semibold" data-i18n="env.colUrl">URL</th>
+              <th class="px-3 py-2 font-semibold" data-i18n="env.colClientId">Client ID</th>
+              <th class="px-3 py-2 font-semibold" data-i18n="env.colScope">Scope</th>
+              <th class="px-3 py-2 font-semibold" data-i18n="env.colSecret">Client Secret</th>
+              <th class="px-3 py-2 font-semibold" data-i18n="env.colModified">Modifié</th>
+              <th class="px-3 py-2 font-semibold text-right" data-i18n="env.colActions">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="envRows" class="divide-y divide-slate-700/60"></tbody>
+        </table>
+      </div>
+
+      <!-- Historique -->
+      <section class="bg-slate-800/80 rounded-xl border border-slate-700/80 overflow-hidden">
+        <div class="flex flex-wrap items-center gap-3 px-4 py-3 border-b border-slate-700/80">
+          <h2 class="text-sm font-semibold text-indigo-300 flex items-center gap-2"><i class="fa-solid fa-clock-rotate-left"></i> <span data-i18n="env.history">Historique des modifications</span></h2>
+          <select id="envHistFilter" class="ml-auto bg-slate-900 border border-slate-700 rounded-md px-2 py-1 text-xs text-slate-200 max-w-[16rem]"></select>
+        </div>
+        <div class="overflow-x-auto max-h-[22rem] overflow-y-auto">
+          <table class="w-full text-xs text-left">
+            <thead>
+              <tr class="text-[10px] uppercase tracking-wide text-slate-500 bg-slate-900/60 border-b border-slate-700 sticky top-0">
+                <th class="px-3 py-2 font-semibold" data-i18n="env.hDate">Date</th>
+                <th class="px-3 py-2 font-semibold" data-i18n="env.hProfile">Profil</th>
+                <th class="px-3 py-2 font-semibold" data-i18n="env.hTarget">Cible</th>
+                <th class="px-3 py-2 font-semibold" data-i18n="env.hAction">Action</th>
+                <th class="px-3 py-2 font-semibold" data-i18n="env.hDetails">Détails</th>
+              </tr>
+            </thead>
+            <tbody id="envHistRows" class="divide-y divide-slate-700/60"></tbody>
+          </table>
+        </div>
+        <p class="px-4 py-2 text-[11px] text-slate-500 border-t border-slate-700/60" data-i18n="env.histNote">Les valeurs des secrets ne sont jamais enregistrées dans l'historique. Cet historique est local à ce poste.</p>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    // Traduction : I18n si dispo, sinon texte français (mêmes règles que les autres pages).
+    function tr(key, fallback, vars) {
+      if (window.I18n && typeof window.I18n.t === 'function') { const s = window.I18n.t(key, vars); if (s && s !== key) return s; }
+      let s = fallback;
+      if (vars) for (const [k, v] of Object.entries(vars)) s = s.replace(new RegExp('\\{' + k + '\\}', 'g'), String(v));
+      return s;
+    }
+  </script>
+  <script src="/env-audit.js"></script>
+  <script src="/secret-store.js"></script>
+  <script src="/secret-ui.js"></script>
+  <script src="/environments.js"></script>
+  <script src="/i18n.js"></script>
+</body>
+</html>

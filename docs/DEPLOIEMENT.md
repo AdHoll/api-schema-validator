@@ -85,22 +85,27 @@ $env:PORT=4000; .\VivAPI-Validator.exe
 
 ## 4. Sécurité — stockage du Client Secret
 
-L'application permet de **mémoriser le Client Secret** pour éviter de le re-saisir, via la
-case « Mémoriser le secret (chiffré, hors prod) » de la section Authentification.
+Le Client Secret d'une cible se mémorise via la case « Mémoriser le secret » de l'en-tête ou,
+mieux, dans l'onglet **Environnements** (affichage / modification derrière le mot de passe du
+profil, valable 8 h, avec historique des modifications — jamais les valeurs).
 
-Comportement selon l'**environnement** choisi (sélecteur dev / préprod / prod) :
+Selon le mode d'exécution :
 
-- **dev / préprod** : si la case est cochée, le secret est **chiffré** (WebCrypto AES-GCM)
-  avant d'être stocké dans le `localStorage` du navigateur. Il est déchiffré et re-rempli
-  lorsqu'on recharge la cible depuis l'historique.
-- **production** : le secret n'est **jamais** mémorisé — la case est masquée et la saisie
-  est obligatoire à chaque session.
+- **Application de bureau (installeur Electron)** : le secret est chiffré par **Windows** via
+  `safeStorage` (clé liée au compte utilisateur, aucune clé dans le code) et stocké dans
+  `%APPDATA%\VivAPI Validator\secrets.json`. Un fichier copié sur un autre poste ou lu par un
+  autre utilisateur Windows reste illisible. Production comprise.
+- **Exe `pkg` / navigateur** : repli sur une **obfuscation locale** (clé fixe embarquée dans
+  l'application). Le secret n'apparaît pas en clair dans le stockage, mais ce n'est **pas** un
+  coffre-fort.
 
-> ⚠️ **Portée de la protection.** Le chiffrement local est une **obfuscation** : la clé est
-> dérivée d'une phrase fixe embarquée dans l'application. Le secret n'apparaît donc pas en
-> clair dans le `localStorage`, mais une personne ayant accès au poste peut théoriquement le
-> déchiffrer. Ce n'est **pas** un coffre-fort. Pour une vraie gestion de secrets, utiliser
-> Bitwarden (page « Statut des APIs ») — intégration à venir côté validateur.
+> ⚠️ **Portée de la protection.** Le mot de passe du profil protège l'interface ; la protection
+> réelle est celle de Windows. Un logiciel qui s'exécute sous votre session peut demander lui-même
+> le déchiffrement. Les secrets ne figurent jamais en clair dans « Sauvegarder mes données » ;
+> ils n'y entrent que chiffrés par un mot de passe de sauvegarde.
+>
+> Les routes serveur Bitwarden (`/api/status/*`) sont **désactivées par défaut**
+> (`VIVAPI_ENABLE_STATUS=1` pour les réactiver : voir l'analyse de sécurité avant de le faire).
 
 Par ailleurs, les journaux (`logs/`) **masquent automatiquement** les valeurs sensibles
 (`client_secret`, `password`, `token`, `access_token`, `authorization`).
