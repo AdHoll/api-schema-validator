@@ -14,7 +14,7 @@ logs/
 uploads/
 *.log
 
-# Exécutables packagés (pkg)
+# Exécutables packagés (pkg) et installeurs (electron-builder : release/installer)
 release/
 
 # OS / editor

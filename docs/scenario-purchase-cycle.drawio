@@ -1,0 +1,62 @@
+<mxfile host="app.diagrams.net" agent="VivAPI" version="24.0.0">
+  <diagram id="purchase-cycle" name="Automated purchase cycle">
+    <mxGraphModel dx="1400" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1360" pageHeight="580" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="title" value="Automated purchase cycle &amp; data chaining" style="text;html=1;fontSize=22;fontStyle=1;align=left;fontColor=#263238;" vertex="1" parent="1">
+          <mxGeometry x="30" y="20" width="900" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="sub" value="Grey arrow = call sequence. Orange arrow = data from a response reused in the next call." style="text;html=1;fontSize=13;align=left;fontColor=#607d8b;" vertex="1" parent="1">
+          <mxGeometry x="30" y="52" width="1100" height="22" as="geometry" />
+        </mxCell>
+
+        <!-- Legend -->
+        <mxCell id="lg1" value="— sequence" style="text;html=1;fontSize=12;align=left;fontColor=#455A64;" vertex="1" parent="1"><mxGeometry x="30" y="80" width="120" height="20" as="geometry" /></mxCell>
+        <mxCell id="lg2" value="⇠ data chaining" style="text;html=1;fontSize=12;align=left;fontColor=#E65100;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="160" y="80" width="160" height="20" as="geometry" /></mxCell>
+
+        <!-- ===== Row 1 : auth + catalogue ===== -->
+        <mxCell id="r1a" value="POST /security/token&#10;→ accessToken" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=6;fillColor=#ECEFF1;strokeColor=#607D8B;fontColor=#37474F;fontSize=12;" vertex="1" parent="1"><mxGeometry x="30" y="120" width="170" height="54" as="geometry" /></mxCell>
+        <mxCell id="r1b" value="POST /auth/signin&#10;→ accountCode" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=6;fillColor=#E3F2FD;strokeColor=#1976D2;fontColor=#0D47A1;fontSize=12;" vertex="1" parent="1"><mxGeometry x="240" y="120" width="170" height="54" as="geometry" /></mxCell>
+        <mxCell id="r1c" value="GET /offer/findOfferCodesByFamily&#10;→ offerCode" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=6;fillColor=#F3E5F5;strokeColor=#8E24AA;fontColor=#6A1B9A;fontSize=12;" vertex="1" parent="1"><mxGeometry x="450" y="120" width="210" height="54" as="geometry" /></mxCell>
+        <mxCell id="r1d" value="GET /performance/findPerformanceByDay&#10;→ performanceCode, date" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=6;fillColor=#FFF3E0;strokeColor=#FB8C00;fontColor=#E65100;fontSize=12;" vertex="1" parent="1"><mxGeometry x="700" y="120" width="230" height="54" as="geometry" /></mxCell>
+        <mxCell id="r1e" value="GET /product/findProductCodes&#10;→ productCode" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=6;fillColor=#F3E5F5;strokeColor=#8E24AA;fontColor=#6A1B9A;fontSize=12;" vertex="1" parent="1"><mxGeometry x="970" y="120" width="210" height="54" as="geometry" /></mxCell>
+        <mxCell id="r1note" value="(B2B : ici — B2C : déplacé après checkCart)" style="text;html=1;fontSize=11;align=left;fontColor=#1565C0;" vertex="1" parent="1"><mxGeometry x="240" y="180" width="320" height="18" as="geometry" /></mxCell>
+
+        <mxCell id="er1a" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#455A64;strokeWidth=2;" edge="1" parent="1" source="r1a" target="r1b"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="er1b" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#455A64;strokeWidth=2;" edge="1" parent="1" source="r1b" target="r1c"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="er1c" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#455A64;strokeWidth=2;" edge="1" parent="1" source="r1c" target="r1d"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="er1d" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#455A64;strokeWidth=2;" edge="1" parent="1" source="r1d" target="r1e"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <!-- link row1 → row2 -->
+        <mxCell id="rlink" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#455A64;strokeWidth=2;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="r1e" target="r2a"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <!-- ===== Row 2 : cart → confirm ===== -->
+        <mxCell id="r2a" value="POST /cart/checkCart&#10;→ cartCode, total" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=6;fillColor=#E8F5E9;strokeColor=#43A047;strokeWidth=2;fontColor=#2E7D32;fontSize=12;" vertex="1" parent="1"><mxGeometry x="30" y="260" width="200" height="56" as="geometry" /></mxCell>
+        <mxCell id="r2b" value="B2C only : (createAccount) + POST /auth/signin" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=6;dashed=1;fillColor=#E3F2FD;strokeColor=#1976D2;fontColor=#0D47A1;fontSize=12;" vertex="1" parent="1"><mxGeometry x="270" y="260" width="220" height="56" as="geometry" /></mxCell>
+        <mxCell id="r2c" value="POST /order/beginOrderTrans&#10;(cartCode) → orderCode" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=6;fillColor=#FCE4EC;strokeColor=#D81B60;strokeWidth=2;fontColor=#AD1457;fontSize=12;" vertex="1" parent="1"><mxGeometry x="530" y="260" width="210" height="56" as="geometry" /></mxCell>
+        <mxCell id="r2d" value="POST /order/confirmOrderTrans&#10;(orderCode, EMULATEPAY)" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=6;fillColor=#FCE4EC;strokeColor=#D81B60;fontColor=#AD1457;fontSize=12;" vertex="1" parent="1"><mxGeometry x="780" y="260" width="210" height="56" as="geometry" /></mxCell>
+        <mxCell id="r2e" value="GET /order/readOrderDetails&#10;(validation)" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=6;fillColor=#E0F2F1;strokeColor=#00897B;fontColor=#00695C;fontSize=12;" vertex="1" parent="1"><mxGeometry x="1030" y="260" width="200" height="56" as="geometry" /></mxCell>
+
+        <mxCell id="er2a" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#455A64;strokeWidth=2;" edge="1" parent="1" source="r2a" target="r2b"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="er2b" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#455A64;strokeWidth=2;" edge="1" parent="1" source="r2b" target="r2c"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="er2c" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#455A64;strokeWidth=2;" edge="1" parent="1" source="r2c" target="r2d"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="er2d" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#455A64;strokeWidth=2;" edge="1" parent="1" source="r2d" target="r2e"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <!-- data chaining (orange) -->
+        <mxCell id="dc1" value="cartCode → beginOrderTrans" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;dashed=1;strokeColor=#E65100;strokeWidth=2.5;fontColor=#E65100;fontSize=11;exitX=0.5;exitY=1;entryX=0.5;entryY=1;" edge="1" parent="1" source="r2a" target="r2c"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="dc2" value="orderCode → confirmOrderTrans" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;dashed=1;strokeColor=#E65100;strokeWidth=2.5;fontColor=#E65100;fontSize=11;exitX=0.5;exitY=1;entryX=0.5;entryY=1;" edge="1" parent="1" source="r2c" target="r2d"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <!-- Generated data -->
+        <mxCell id="gen" value="Generated customer data (account creation)" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontStyle=1;fontSize=15;spacingLeft=12;spacingTop=8;fillColor=#FFFFFF;strokeColor=#90A4AE;fontColor=#37474F;" vertex="1" parent="1">
+          <mxGeometry x="30" y="400" width="1200" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="gentxt" value="Placeholders resolved client-side before sending: {{@firstName}} {{@lastName}} {{@email}} {{@address}} {{@country}} {{@phone}} {{@login}} {{@password}}&#10;createAccount fields (dev B2C mask): 1 = first name, 3 = last name, 21 = email, 548 = username, 549 = password. Values stay stable for the whole run." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=12;fontColor=#455A64;spacing=4;" vertex="1" parent="gen">
+          <mxGeometry x="20" y="40" width="1160" height="50" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

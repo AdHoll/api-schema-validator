@@ -1,0 +1,57 @@
+<mxfile host="app.diagrams.net" agent="VivAPI" version="24.0.0">
+  <diagram id="offer-types" name="Offer type modes">
+    <mxGraphModel dx="1400" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1300" pageHeight="700" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="title" value="Offer type modes (5 options)" style="text;html=1;fontSize=22;fontStyle=1;align=left;fontColor=#263238;" vertex="1" parent="1">
+          <mxGeometry x="30" y="20" width="700" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="sub" value="Each offer of the family is auto-classified, then the chosen mode drives how many sales are made." style="text;html=1;fontSize=13;align=left;fontColor=#607d8b;" vertex="1" parent="1">
+          <mxGeometry x="30" y="52" width="1100" height="22" as="geometry" />
+        </mxCell>
+
+        <!-- Classification -->
+        <mxCell id="cls" value="Classification of each offer" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontStyle=1;fontSize=15;spacingLeft=12;spacingTop=8;fillColor=#ECEFF1;strokeColor=#607D8B;fontColor=#37474F;" vertex="1" parent="1">
+          <mxGeometry x="30" y="90" width="1240" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="clsOpen" value="&lt;b&gt;open&lt;/b&gt;&lt;br/&gt;&lt;font color='#607d8b'&gt;no performance (findPerformanceByDay 404)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=6;fillColor=#FFFFFF;strokeColor=#43A047;fontColor=#2E7D32;fontSize=12;" vertex="1" parent="cls"><mxGeometry x="20" y="48" width="320" height="50" as="geometry" /></mxCell>
+        <mxCell id="clsDated" value="&lt;b&gt;dated&lt;/b&gt;&lt;br/&gt;&lt;font color='#607d8b'&gt;full-day performance (isFullDay = true)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=6;fillColor=#FFFFFF;strokeColor=#FB8C00;fontColor=#E65100;fontSize=12;" vertex="1" parent="cls"><mxGeometry x="360" y="48" width="340" height="50" as="geometry" /></mxCell>
+        <mxCell id="clsTimed" value="&lt;b&gt;timed&lt;/b&gt;&lt;br/&gt;&lt;font color='#607d8b'&gt;time-slot performance (isFullDay = false)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=6;fillColor=#FFFFFF;strokeColor=#D81B60;fontColor=#AD1457;fontSize=12;" vertex="1" parent="cls"><mxGeometry x="720" y="48" width="400" height="50" as="geometry" /></mxCell>
+
+        <!-- Modes -->
+        <mxCell id="modesTitle" value="Modes" style="text;html=1;fontSize=16;fontStyle=1;align=left;fontColor=#263238;" vertex="1" parent="1">
+          <mxGeometry x="30" y="228" width="200" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="modeOdt" value="&lt;b&gt;Open / Dated / Timed — 1 sale of that exact type&lt;/b&gt;&lt;br/&gt;&lt;br/&gt;Picks the first offer of the requested type and completes one sale.&lt;br/&gt;&lt;font color='#c62828'&gt;&lt;b&gt;If no offer of that type exists → the flow STOPS with a clear message.&lt;/b&gt;&lt;/font&gt;&lt;br/&gt;&lt;font color='#607d8b'&gt;Use case: validate one precise product typology.&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=8;fillColor=#E3F2FD;strokeColor=#1976D2;fontColor=#0D47A1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="30" y="260" width="610" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="modeEach" value="&lt;b&gt;One of each type present — up to 3 separate sales&lt;/b&gt;&lt;br/&gt;&lt;br/&gt;One sale per type found (open, dated, timed).&lt;br/&gt;&lt;font color='#9e5a00'&gt;&lt;b&gt;Tolerant: if a type is missing, it CONTINUES and reports it at the end.&lt;/b&gt;&lt;/font&gt;&lt;br/&gt;&lt;font color='#607d8b'&gt;Fails only if zero sale could be completed.&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=8;fillColor=#FFF3E0;strokeColor=#FB8C00;fontColor=#E65100;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="660" y="260" width="610" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="modeComplex" value="&lt;b&gt;Complex sale — 1 single sale, all 3 types&lt;/b&gt;&lt;br/&gt;&lt;br/&gt;One cart containing one item of each available type (open + dated + timed).&lt;br/&gt;A single checkout / payment for the whole basket.&lt;br/&gt;&lt;font color='#607d8b'&gt;Reports which types were included and which were missing.&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=8;fillColor=#F3E5F5;strokeColor=#8E24AA;fontColor=#6A1B9A;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="30" y="400" width="610" height="130" as="geometry" />
+        </mxCell>
+
+        <!-- Sale cycle reminder -->
+        <mxCell id="cycle" value="Each sale = one purchase cycle" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontStyle=1;fontSize=15;spacingLeft=12;spacingTop=8;fillColor=#FFFFFF;strokeColor=#90A4AE;fontColor=#37474F;" vertex="1" parent="1">
+          <mxGeometry x="660" y="400" width="610" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="cy1" value="checkCart" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F5E9;strokeColor=#43A047;fontColor=#2E7D32;fontSize=12;" vertex="1" parent="cycle"><mxGeometry x="20" y="48" width="130" height="40" as="geometry" /></mxCell>
+        <mxCell id="cy2" value="beginOrderTrans" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE4EC;strokeColor=#D81B60;fontColor=#AD1457;fontSize=12;" vertex="1" parent="cycle"><mxGeometry x="180" y="48" width="160" height="40" as="geometry" /></mxCell>
+        <mxCell id="cy3" value="confirmOrderTrans" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE4EC;strokeColor=#D81B60;fontColor=#AD1457;fontSize=12;" vertex="1" parent="cycle"><mxGeometry x="370" y="48" width="170" height="40" as="geometry" /></mxCell>
+        <mxCell id="ecy1" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#455A64;strokeWidth=2;" edge="1" parent="cycle" source="cy1" target="cy2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ecy2" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#455A64;strokeWidth=2;" edge="1" parent="cycle" source="cy2" target="cy3"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="cynote" value="Payment uses EMULATEPAY (test environment)." style="text;html=1;fontSize=12;align=left;fontColor=#607d8b;" vertex="1" parent="cycle"><mxGeometry x="20" y="98" width="560" height="20" as="geometry" /></mxCell>
+
+        <!-- Cart item shapes -->
+        <mxCell id="shapes" value="Cart item shape — open: { item: { productCode, quantity } }&#10;Cart item shape — dated / timed: { item: { productCode, quantity, performanceCodes: [{ code, date }] } }&#10;A single cart may mix several item typologies (validated on the dev environment)." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=12;fontColor=#607d8b;fillColor=#F5F5F5;strokeColor=#CCCCCC;rounded=1;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="30" y="550" width="1240" height="80" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

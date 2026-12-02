@@ -5,6 +5,43 @@ Toutes les modifications notables de ce projet sont documentées dans ce fichier
 Le format s'inspire de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 et le projet suit le [versionnage sémantique](https://semver.org/lang/fr/) (SemVer).
 
+## [1.4.0] - 2026-12-01
+### Ajouté
+- **Application de bureau (Electron) + installeur Windows** : l'outil s'ouvre dans sa propre
+  fenêtre, sans navigateur. Installeur versionné `VivAPI-Validator-Setup-<version>.exe`
+  (`npm run dist`), installation par utilisateur sans droits administrateur, mise à jour sur
+  place par-dessus une version plus ancienne, données conservées à la désinstallation.
+  Serveur en écoute locale uniquement (127.0.0.1) sur le port fixe 3417 ; données dans
+  `%APPDATA%\VivAPI Validator`. Lancement depuis les sources : `npm run app`.
+- **Sauvegarde / restauration des données locales** (boutons du header) : fichier JSON contenant
+  paramètres, corps, cartes, valeurs initiales, historique des cibles ; la configuration
+  (profils, droits, cibles) est incluse pour les administrateurs. Le fichier est aussi accepté
+  par l'écran de première configuration (migration depuis le navigateur ou un autre poste).
+- **Mode Manuel refondu façon Postman** : routes groupées par tag avec recherche, barre d'URL
+  éditable (indicateur « URL modifiée » + retour à l'URL générée), tableau de paramètres avec
+  indicateur de sauvegarde par paramètre (valeur mémorisée par cible, partagée par nom entre
+  routes), éditeur de corps JSON, réponse sous les paramètres (corps, écarts de schéma, schéma
+  attendu) conservée par route, bouton Envoyer dans le header (Ctrl+Entrée).
+- **Mode comparatif** : même route envoyée à deux cibles A / B (ligne cible + secret B sous le
+  header), onglets de paramètres, les deux URL visibles, deux réponses côte à côte et diff JSON
+  (option « structure seule »).
+- **Mode « Test complet »** : carte interactive des routes (simulation de forces, glisser,
+  zoom, création de liens à la souris). Les liens « champ de réponse de A → paramètre de B » sont
+  pré-remplis (rapprochement des noms) puis modifiables ; les données introuvables via un appel
+  sont listées (filtrables) et à saisir par cible ; exécution dans l'ordre des dépendances,
+  routes en écriture ignorées hors développement. Un nœud « Offre horodatée » retrouve, comme les
+  scénarios, une offre à séance via les familles pour alimenter les routes de calendrier. La carte
+  est propre à une version de spec, exportable / importable en JSON, reprenable d'une autre version.
+  Nouvel id de droit `full-api-test`.
+- **Scénarios — quotas** : `findQuotaByPerformance` est appelé quand la séance porte des quotas
+  (`isQuota`), dans les trois modes ; le `quotaCode` est informatif (l'API répartit à l'achat).
+- **Bibliothèque de specs** : versions 1.11.19 et 1.11.22 (nouvelle route `findLastOrder`).
+- Serveur : `POST /api/spec-io` (champs de réponse par route), `urlOverrides` sur
+  `/api/validate-batch` (URL modifiée, refusée si elle sort de la cible choisie), variables
+  `VIVAPI_DATA_DIR` et `HOST`.
+### Documentation
+- Schémas de flux au format draw.io, liste des routes de la 1.11.17 en CSV.
+
 ## [1.3.1] - 2026-10-19
 
 ### Corrigé

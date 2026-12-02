@@ -60,7 +60,11 @@ app.get("*", (req, res, next) => {
   }
 });
 
-app.listen(PORT, () => {
+// Interface d'écoute. Par défaut toutes les interfaces (comportement historique) ; l'application
+// de bureau fixe HOST=127.0.0.1 pour ne pas exposer le serveur au réseau local.
+const HOST = process.env.HOST || undefined;
+
+const onListening = (): void => {
   const url = `http://localhost:${PORT}`;
   console.log(`✅ Serveur prêt et disponible sur : ${url}`);
 
@@ -71,7 +75,10 @@ app.listen(PORT, () => {
     ? process.env.OPEN_BROWSER !== "0"
     : process.env.OPEN_BROWSER === "1";
   if (shouldOpen) openBrowser(url);
-});
+};
+
+if (HOST) app.listen(PORT, HOST, onListening);
+else app.listen(PORT, onListening);
 
 /** Ouvre l'URL dans le navigateur par défaut, selon l'OS. Échec silencieux. */
 function openBrowser(url: string): void {

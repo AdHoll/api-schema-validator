@@ -134,7 +134,9 @@
       if (!f) return;
       try {
         const parsed = JSON.parse(await f.text());
-        window.Auth.importConfig(parsed);
+        // Sauvegarde complète (bouton « Sauvegarder mes données ») : on restaure tout, config comprise.
+        if (window.LocalData && window.LocalData.isValid(parsed)) window.LocalData.restore(parsed, { includeConfig: true });
+        else window.Auth.importConfig(parsed);
         // La config importée doit contenir un super admin ; sinon il faut en créer une nouvelle.
         if (!window.Auth.hasConfig()) {
           err(T('login.importNoAdmin2', 'Configuration importée sans compte super admin. Utilisez « Créer nouvelle config ».'));

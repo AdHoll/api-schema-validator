@@ -1,0 +1,84 @@
+<mxfile host="app.diagrams.net" agent="VivAPI" version="24.0.0">
+  <diagram id="flux-backoffice" name="Backoffice API flows">
+    <mxGraphModel dx="1600" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1080" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="title" value="Backoffice API flows by front-end journey — apibosweb → unified-backoffice v1.11.17" style="text;html=1;fontSize=20;fontStyle=1;align=left;fontColor=#263238;" vertex="1" parent="1">
+          <mxGeometry x="30" y="20" width="1300" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="sub" value="Each block = a real backoffice route.  Grey arrow = call sequence.  Orange arrow = data reinjected from a response into the next call." style="text;html=1;fontSize=13;align=left;fontColor=#607d8b;" vertex="1" parent="1">
+          <mxGeometry x="30" y="52" width="1300" height="22" as="geometry" />
+        </mxCell>
+
+        <!-- 0 TOKEN -->
+        <mxCell id="tok" value="&lt;b&gt;0 · TOKEN (global prerequisite)&lt;/b&gt;&lt;br/&gt;POST /security/token&lt;br/&gt;&lt;font color='#e65100'&gt;accessToken → Bearer on ALL calls below&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=8;fillColor=#ECEFF1;strokeColor=#607D8B;fontColor=#37474F;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="30" y="90" width="420" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- 1 AUTH -->
+        <mxCell id="auth" value="&lt;b&gt;1 · Authentication (login)&lt;/b&gt;&lt;br/&gt;POST /auth/signin → accountCode&lt;br/&gt;GET /account/readAccount&lt;br/&gt;&lt;font color='#1565c0'&gt;password reset: searchLoginAccount → resetPassword&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=8;fillColor=#E3F2FD;strokeColor=#1976D2;fontColor=#0D47A1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="30" y="200" width="420" height="110" as="geometry" />
+        </mxCell>
+
+        <!-- 2 CATALOG -->
+        <mxCell id="cat" value="&lt;b&gt;2 · Catalog (families → offers → products)&lt;/b&gt;&lt;br/&gt;GET /family/findParentFamilies&lt;br/&gt;GET /offer/findOfferCodesByFamily&lt;br/&gt;GET /product/findProductCodes&lt;br/&gt;GET /product/readProduct&lt;br/&gt;&lt;font color='#8e24aa'&gt;offerCode also feeds readOffer + the calendar (flow 3)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=8;fillColor=#F3E5F5;strokeColor=#8E24AA;fontColor=#6A1B9A;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="30" y="340" width="640" height="140" as="geometry" />
+        </mxCell>
+
+        <!-- 3 CALENDAR -->
+        <mxCell id="cal" value="&lt;b&gt;3 · Calendar (days → slots → quotas)&lt;/b&gt;&lt;br/&gt;GET /offer/findFirstAvailableDate&lt;br/&gt;GET /performance/findCalendarDays&lt;br/&gt;GET /performance/findPerformanceByDay&lt;br/&gt;GET /performance/findQuotaByPerformance&lt;br/&gt;&lt;font color='#e65100'&gt;date / performanceCode chained forward&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=8;fillColor=#FFF3E0;strokeColor=#FB8C00;fontColor=#E65100;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="700" y="200" width="640" height="140" as="geometry" />
+        </mxCell>
+
+        <!-- 4 PURCHASE FUNNEL -->
+        <mxCell id="funnel" value="4 · Purchase funnel (core journey)" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontStyle=1;fontSize=15;spacingLeft=12;spacingTop=8;fillColor=#E8F5E9;strokeColor=#43A047;fontColor=#2E7D32;" vertex="1" parent="1">
+          <mxGeometry x="30" y="510" width="1310" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="f1" value="POST /sell/&#10;upSell · crossSell" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=6;fillColor=#FFFFFF;strokeColor=#43A047;fontColor=#2E7D32;fontSize=11;" vertex="1" parent="funnel"><mxGeometry x="20" y="55" width="130" height="50" as="geometry" /></mxCell>
+        <mxCell id="f2" value="POST /cart/checkCart&#10;(cartCode)" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=6;fillColor=#FFFFFF;strokeColor=#43A047;fontColor=#2E7D32;fontSize=11;" vertex="1" parent="funnel"><mxGeometry x="190" y="55" width="150" height="50" as="geometry" /></mxCell>
+        <mxCell id="f3" value="POST /order/beginOrderTrans&#10;(cartCode) → orderCode" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=6;fillColor=#FFFFFF;strokeColor=#43A047;strokeWidth=2;fontColor=#2E7D32;fontSize=11;" vertex="1" parent="funnel"><mxGeometry x="380" y="55" width="180" height="50" as="geometry" /></mxCell>
+        <mxCell id="f4" value="Paiement PSP&#10;(hors backoffice)" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=6;fillColor=#FFFDE7;strokeColor=#FBC02D;fontColor=#9E7D00;fontSize=11;" vertex="1" parent="funnel"><mxGeometry x="600" y="55" width="150" height="50" as="geometry" /></mxCell>
+        <mxCell id="f5" value="POST /order/confirmOrderTrans&#10;(orderCode, payments)" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=6;fillColor=#FFFFFF;strokeColor=#43A047;strokeWidth=2;fontColor=#2E7D32;fontSize=11;" vertex="1" parent="funnel"><mxGeometry x="790" y="55" width="190" height="50" as="geometry" /></mxCell>
+        <mxCell id="f6" value="GET /order/readOrderDetails&#10;(orderCode)" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=6;fillColor=#FFFFFF;strokeColor=#43A047;fontColor=#2E7D32;fontSize=11;" vertex="1" parent="funnel"><mxGeometry x="1020" y="55" width="170" height="50" as="geometry" /></mxCell>
+        <mxCell id="ef1" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#455A64;strokeWidth=2;" edge="1" parent="funnel" source="f1" target="f2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ef2" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#455A64;strokeWidth=2;" edge="1" parent="funnel" source="f2" target="f3"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ef3" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#455A64;strokeWidth=2;" edge="1" parent="funnel" source="f3" target="f4"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ef4" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#455A64;strokeWidth=2;" edge="1" parent="funnel" source="f4" target="f5"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ef5" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#455A64;strokeWidth=2;" edge="1" parent="funnel" source="f5" target="f6"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="fnote" value="cartCode = cart pivot (checkCart + beginOrderTrans + removeCart). Cancellation: POST /order/cancelOrderTrans · DELETE /cart/removeCart. Numbered seats: POST /seat/bestSeat (holdSeat) before the cart. saleAk / mediaCode → documents (flow 7)." style="text;html=1;whiteSpace=wrap;align=left;fontSize=11;fontColor=#2E7D32;" vertex="1" parent="funnel"><mxGeometry x="20" y="120" width="1270" height="60" as="geometry" /></mxCell>
+
+        <!-- 5 UPGRADE/RENEW -->
+        <mxCell id="upg" value="&lt;b&gt;5 · Upgrade / Renewal&lt;/b&gt;&lt;br/&gt;POST /cart/tryExchange · tryRenewal (simulation)&lt;br/&gt;POST /order/exchangeTrans · renewalTrans → orderCode&lt;br/&gt;&lt;font color='#ad1457'&gt;cypherCartCode → (decrypted) cartCode → payment + confirmOrderTrans (flow 4)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=8;fillColor=#FCE4EC;strokeColor=#D81B60;fontColor=#AD1457;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="30" y="740" width="420" height="130" as="geometry" />
+        </mxCell>
+
+        <!-- 6 CUSTOMER AREA -->
+        <mxCell id="cust" value="&lt;b&gt;6 · Customer area (account / allocations)&lt;/b&gt;&lt;br/&gt;POST /account/searchNotAllocatedTickets&lt;br/&gt;POST /account/createAllocation (ticketCodes)&lt;br/&gt;&lt;font color='#4527a0'&gt;readAccount.accountCode → searchOrder (order list)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=8;fillColor=#EDE7F6;strokeColor=#5E35B1;fontColor=#4527A0;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="470" y="740" width="440" height="130" as="geometry" />
+        </mxCell>
+
+        <!-- 7 DOCUMENTS -->
+        <mxCell id="doc" value="&lt;b&gt;7 · Documents / tickets&lt;/b&gt;&lt;br/&gt;GET /document/generateDocument (saleAk)&lt;br/&gt;GET /ticket/generatePDF (mediaCode)&lt;br/&gt;&lt;font color='#00695c'&gt;prerequisite: a confirmed order (flow 4) provides saleAk / mediaCode&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=8;fillColor=#E0F2F1;strokeColor=#00897B;fontColor=#00695C;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="930" y="740" width="410" height="130" as="geometry" />
+        </mxCell>
+
+        <!-- Sequence band -->
+        <mxCell id="seq" value="Nominal purchase sequence (overview)" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontStyle=1;fontSize=14;spacingLeft=12;spacingTop=8;fillColor=#FFFFFF;strokeColor=#90A4AE;fontColor=#37474F;" vertex="1" parent="1">
+          <mxGeometry x="30" y="900" width="1310" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="seqtxt" value="token → signin → readAccount → family → offer → product → calendar(day→slot→quota) → upSell → checkCart → beginOrderTrans → payment → confirmOrderTrans → readOrderDetails → documents&#10;&#10;Note: B2B order (login first). In B2C, signin happens AFTER checkCart (see scenario-auth-order).&#10;Data flowing through: accessToken · accountCode · familyCode · offerCode · productCodes · date · performanceCode · cartCode · orderCode · saleAk" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=12;fontColor=#455A64;spacing=6;" vertex="1" parent="seq">
+          <mxGeometry x="20" y="34" width="1270" height="90" as="geometry" />
+        </mxCell>
+
+        <!-- Flux inter-blocs -->
+        <mxCell id="x0" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#455A64;strokeWidth=2;" edge="1" parent="1" source="tok" target="auth"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="x1" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#455A64;strokeWidth=2;" edge="1" parent="1" source="auth" target="cat"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="x2" value="offerCode" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;dashed=1;strokeColor=#E65100;strokeWidth=2;fontColor=#E65100;fontSize=10;" edge="1" parent="1" source="cat" target="cal"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="x3" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#455A64;strokeWidth=2;" edge="1" parent="1" source="cat" target="funnel"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

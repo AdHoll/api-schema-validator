@@ -111,6 +111,29 @@ L'exe embarque le serveur, l'interface web et la bibliothèque de specs. Les dos
 Guide complet (distribution, variables d'environnement, sécurité du secret) :
 **[docs/DEPLOIEMENT.md](./docs/DEPLOIEMENT.md)**.
 
+### Application de bureau (installeur Windows)
+
+Même outil, dans sa propre fenêtre (plus de navigateur), via Electron :
+
+```bash
+npm run app    # lance l'application de bureau depuis les sources
+npm run dist   # → release/installer/VivAPI-Validator-Setup-<version>.exe
+```
+
+- **Version** : le numéro du livrable vient de `version` dans `package.json`. Installer une
+  version plus récente par-dessus une plus ancienne la met à jour sur place (même `appId`) ; les
+  données de l'utilisateur ne sont pas touchées, y compris à la désinstallation.
+- **Installation** : par utilisateur (sans droits administrateur), dossier au choix, raccourcis
+  bureau et menu Démarrer.
+- **Données** : `%APPDATA%\VivAPI Validator` (logs, uploads, `api-targets.json`) et le stockage de
+  l'interface (cartes, valeurs sauvegardées, profils). Le serveur écoute **uniquement en local**
+  (127.0.0.1) sur le port **3417**, **fixe** : le stockage de l'interface est lié à cette adresse,
+  la changer fait perdre les données. Variable `VIVAPI_PORT` pour forcer un autre port.
+- **Migrer depuis le navigateur ou un autre poste** : bouton « Sauvegarder mes données » (header),
+  puis, dans la nouvelle application, soit « Importer une configuration » sur l'écran de première
+  configuration (le fichier de sauvegarde est accepté), soit « Restaurer mes données ».
+- L'installeur n'est pas signé : Windows SmartScreen peut afficher un avertissement.
+
 ### Mémorisation du Client Secret
 
 La case « Mémoriser le secret » stocke le Client Secret **chiffré** (AES-GCM) dans le

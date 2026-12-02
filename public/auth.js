@@ -55,6 +55,7 @@
     { id: 'catalog-family-to-product', label: 'Catalogue : Famille parente → Produit' },
     { id: 'purchase-flow', label: "Parcours d'achat catalogue" },
     { id: 'account-orders', label: 'Compte & commandes (login)' },
+    { id: 'full-api-test', label: 'Test complet API (carte)' },
   ];
 
   // ── Hachage SHA-256 (hex) via WebCrypto ──────────────────────────────────

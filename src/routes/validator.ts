@@ -6,6 +6,7 @@ import path from 'path';
 import https from 'https';
 import SwaggerParser from '@apidevtools/swagger-parser';
 import { extractRoutesFromYaml, validateResponseWithSpec, RouteEndpoint, ValidationResult } from '../services/yamlParser';
+import { analyzeSpecIo } from '../services/specIo';
 import { paths, ensureDir } from '../paths';
 
 const router = Router();
@@ -303,6 +304,21 @@ router.post('/parse-routes', upload.single('spec'), async (req: Request, res: Re
   }
 });
 
+// Route : champs de réponse de chaque route (sources possibles de liens pour la carte « Test complet »)
+router.post('/spec-io', upload.single('spec'), async (req: Request, res: Response) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: 'Le fichier YAML (champ "spec") est requis.' });
+    }
+    const result = await analyzeSpecIo(req.file.path);
+    fs.unlink(req.file.path, () => {});
+    return res.json(result);
+  } catch (error: any) {
+    if (req.file) fs.unlink(req.file.path, () => {});
+    return res.status(400).json({ error: 'Erreur lors de l\'analyse de la spec : ' + error.message });
+  }
+});
+
 // Route 2 : Authentification OAuth2 (b2b / b2c) + Validation en batch des routes
 router.post('/validate-batch', upload.single('spec'), async (req: Request, res: Response) => {
   try {
@@ -326,6 +342,9 @@ router.post('/validate-batch', upload.single('spec'), async (req: Request, res: 
     const userParams: Record<string, string> = JSON.parse(req.body.userParams || '{}');
     // Corps JSON par route, indexés par clé "METHOD path" (ex: "POST /api/v1/cart/checkCart")
     const requestBodies: Record<string, string> = JSON.parse(req.body.requestBodies || '{}');
+    // URL complètes modifiées à la main dans la vue manuelle, indexées par "METHOD path".
+    // Quand présente, elle remplace l'URL construite (chemin + query) pour cette route.
+    const urlOverrides: Record<string, string> = JSON.parse(req.body.urlOverrides || '{}');
     const baseUrl = targetUrl.replace(/\/$/, '');
 
     // 1. Obtention du token OAuth2 avec Query Parameters dans la requête POST
@@ -416,11 +435,31 @@ router.post('/validate-batch', upload.single('spec'), async (req: Request, res: 
         userParams
       );
 
-      const fullUrl = `${baseUrl}${resolvedPath}`;
+      let fullUrl = `${baseUrl}${resolvedPath}`;
       // URL réellement appelée (path résolu + query params) pour les logs et la console
-      const fullUrlWithQuery = Object.keys(queryParams).length > 0
+      let fullUrlWithQuery = Object.keys(queryParams).length > 0
         ? `${fullUrl}?${new URLSearchParams(queryParams).toString()}`
         : fullUrl;
+
+      // URL saisie à la main : acceptée uniquement si elle reste sur la cible choisie
+      // (sinon le token Bearer pourrait être envoyé à un autre hôte).
+      const overrideUrl = urlOverrides[`${route.method.toUpperCase()} ${route.path}`];
+      const useOverride = typeof overrideUrl === 'string' && overrideUrl.trim() !== '';
+      if (useOverride) {
+        const ov = overrideUrl.trim();
+        if (ov !== baseUrl && !ov.startsWith(`${baseUrl}/`) && !ov.startsWith(`${baseUrl}?`)) {
+          results.push({
+            path: route.path,
+            method: route.method,
+            valid: false,
+            errors: [`URL modifiée refusée : elle doit commencer par la cible choisie (${baseUrl}).`],
+            requestUrl: ov
+          });
+          continue;
+        }
+        fullUrl = ov;
+        fullUrlWithQuery = ov;
+      }
 
       const requestHeaders: Record<string, string> = {
         'Authorization': `Bearer ${token}`,
@@ -467,7 +506,8 @@ router.post('/validate-batch', upload.single('spec'), async (req: Request, res: 
           url: fullUrl,
           method: route.method,
           headers: requestHeaders,
-          params: Object.keys(queryParams).length > 0 ? queryParams : undefined,
+          // Avec une URL modifiée, la query est déjà dans l'URL (évite doublons et perte des clés répétées).
+          params: !useOverride && Object.keys(queryParams).length > 0 ? queryParams : undefined,
           data: requestData,
           httpsAgent,
           validateStatus: () => true

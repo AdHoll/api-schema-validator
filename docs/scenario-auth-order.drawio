@@ -1,0 +1,50 @@
+<mxfile host="app.diagrams.net" agent="VivAPI" version="24.0.0">
+  <diagram id="auth-order" name="Authentication order — B2B vs B2C">
+    <mxGraphModel dx="1400" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1300" pageHeight="620" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="title" value="Authentication order — B2B vs B2C" style="text;html=1;fontSize=22;fontStyle=1;align=left;fontColor=#263238;" vertex="1" parent="1">
+          <mxGeometry x="30" y="20" width="900" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="sub" value="The scope selected for the OAuth2 token decides when sign-in happens. checkCart needs no authenticated user." style="text;html=1;fontSize=13;align=left;fontColor=#607d8b;" vertex="1" parent="1">
+          <mxGeometry x="30" y="52" width="1100" height="22" as="geometry" />
+        </mxCell>
+
+        <!-- ===== B2B lane ===== -->
+        <mxCell id="b2b" value="B2B — sign in BEFORE the purchase (unchanged)" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontStyle=1;fontSize=15;spacingLeft=12;spacingTop=8;fillColor=#E3F2FD;strokeColor=#1976D2;fontColor=#0D47A1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="90" width="1240" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="b2b1" value="POST /auth/signin" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1976D2;fontColor=#0D47A1;fontSize=12;" vertex="1" parent="b2b"><mxGeometry x="20" y="60" width="160" height="46" as="geometry" /></mxCell>
+        <mxCell id="b2b2" value="GET /account/readAccount" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1976D2;fontColor=#0D47A1;fontSize=12;" vertex="1" parent="b2b"><mxGeometry x="210" y="60" width="160" height="46" as="geometry" /></mxCell>
+        <mxCell id="b2b3" value="catalogue : offer → product" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#8E24AA;fontColor=#6A1B9A;fontSize=12;" vertex="1" parent="b2b"><mxGeometry x="400" y="60" width="170" height="46" as="geometry" /></mxCell>
+        <mxCell id="b2b4" value="POST /cart/checkCart" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#43A047;fontColor=#2E7D32;fontSize=12;" vertex="1" parent="b2b"><mxGeometry x="600" y="60" width="160" height="46" as="geometry" /></mxCell>
+        <mxCell id="b2b5" value="POST /order/beginOrderTrans" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D81B60;fontColor=#AD1457;fontSize=12;" vertex="1" parent="b2b"><mxGeometry x="790" y="60" width="170" height="46" as="geometry" /></mxCell>
+        <mxCell id="b2b6" value="POST /order/confirmOrderTrans" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D81B60;fontColor=#AD1457;fontSize=12;" vertex="1" parent="b2b"><mxGeometry x="990" y="60" width="180" height="46" as="geometry" /></mxCell>
+        <mxCell id="b2bnote" value="Sign-in produces accountCode, reused as reservationOwnerCode in beginOrderTrans. Payment is emulated with EMULATEPAY." style="text;html=1;fontSize=12;align=left;fontColor=#1565C0;" vertex="1" parent="b2b"><mxGeometry x="20" y="120" width="1100" height="40" as="geometry" /></mxCell>
+        <mxCell id="eb1" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#455A64;strokeWidth=2;rounded=0;" edge="1" parent="b2b" source="b2b1" target="b2b2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="eb2" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#455A64;strokeWidth=2;" edge="1" parent="b2b" source="b2b2" target="b2b3"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="eb3" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#455A64;strokeWidth=2;" edge="1" parent="b2b" source="b2b3" target="b2b4"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="eb4" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#455A64;strokeWidth=2;" edge="1" parent="b2b" source="b2b4" target="b2b5"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="eb5" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#455A64;strokeWidth=2;" edge="1" parent="b2b" source="b2b5" target="b2b6"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <!-- ===== B2C lane ===== -->
+        <mxCell id="b2c" value="B2C — sign in AFTER the first checkCart (e-commerce order)" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontStyle=1;fontSize=15;spacingLeft=12;spacingTop=8;fillColor=#E8F5E9;strokeColor=#43A047;fontColor=#2E7D32;" vertex="1" parent="1">
+          <mxGeometry x="30" y="320" width="1240" height="230" as="geometry" />
+        </mxCell>
+        <mxCell id="b2c1" value="catalogue : offer → product" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#8E24AA;fontColor=#6A1B9A;fontSize=12;" vertex="1" parent="b2c"><mxGeometry x="20" y="60" width="170" height="46" as="geometry" /></mxCell>
+        <mxCell id="b2c2" value="POST /cart/checkCart" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#43A047;fontColor=#2E7D32;fontSize=12;" vertex="1" parent="b2c"><mxGeometry x="220" y="60" width="160" height="46" as="geometry" /></mxCell>
+        <mxCell id="b2c3" value="(createAccount) + POST /auth/signin" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1976D2;strokeWidth=2;fontColor=#0D47A1;fontStyle=1;fontSize=12;" vertex="1" parent="b2c"><mxGeometry x="410" y="60" width="200" height="46" as="geometry" /></mxCell>
+        <mxCell id="b2c4" value="POST /order/beginOrderTrans" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D81B60;fontColor=#AD1457;fontSize=12;" vertex="1" parent="b2c"><mxGeometry x="640" y="60" width="170" height="46" as="geometry" /></mxCell>
+        <mxCell id="b2c5" value="POST /order/confirmOrderTrans" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D81B60;fontColor=#AD1457;fontSize=12;" vertex="1" parent="b2c"><mxGeometry x="840" y="60" width="180" height="46" as="geometry" /></mxCell>
+        <mxCell id="b2cnote" value="checkCart runs anonymously (OAuth2 token only). Sign-in happens once, right after it. The accountCode obtained is reused for the following sales (multi-sale modes). If &quot;create account&quot; is enabled, the account is created with generated data, then signed in." style="text;html=1;fontSize=12;align=left;whiteSpace=wrap;fontColor=#2E7D32;" vertex="1" parent="b2c"><mxGeometry x="20" y="120" width="1100" height="70" as="geometry" /></mxCell>
+        <mxCell id="ec1" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#455A64;strokeWidth=2;" edge="1" parent="b2c" source="b2c1" target="b2c2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ec2" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#455A64;strokeWidth=2;" edge="1" parent="b2c" source="b2c2" target="b2c3"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ec3" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#455A64;strokeWidth=2;" edge="1" parent="b2c" source="b2c3" target="b2c4"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ec4" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#455A64;strokeWidth=2;" edge="1" parent="b2c" source="b2c4" target="b2c5"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

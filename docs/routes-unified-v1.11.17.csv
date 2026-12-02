@@ -1,0 +1,67 @@
+Tag;Methode;Chemin;Resume
+account;POST;/api/v1/account/accountCreditRecharge;account credit recharge
+account;POST;/api/v1/account/checkCreditAccount;check credit account
+account;POST;/api/v1/account/createAccount;create a new account
+account;POST;/api/v1/account/createAccountRelationship;create relationship
+account;DELETE;/api/v1/account/deleteAccountRelationship;delete relationship
+account;GET;/api/v1/account/readAccount;Read account by code
+account;GET;/api/v1/account/readAccountFinancial;Read account financial by code
+account;POST;/api/v1/account/searchAccount;search account
+account;POST;/api/v1/account/searchAccountCredit;search account credit
+account;PATCH;/api/v1/account/updateAccount;update account
+asset;POST;/api/v1/asset/createImage;Create image
+asset;GET;/api/v1/asset/readImage;Read image list by code
+auth;POST;/api/v1/auth/changePassword;Change password
+auth;POST;/api/v1/auth/resetPassword;Change password
+auth;GET;/api/v1/auth/searchLoginAccount;Search active login account by email and return minimal data
+auth;POST;/api/v1/auth/signin;signin
+auth;POST;/api/v1/auth/signout;signout
+b2b;POST;/api/v1/account/createAllocation;create allocation
+b2b;GET;/api/v1/account/findSubAccounts;find sub accounts
+b2b;GET;/api/v1/account/readAllocationDetails;read allocation details
+b2b;POST;/api/v1/account/searchAllocations;find allocated tickets
+b2b;POST;/api/v1/account/searchNotAllocatedTickets;find not allocated tickets
+cache;DELETE;/api/v1/cache/refresh;refresh cache
+cart;POST;/api/v1/cart/checkCart;Check cart
+cart;DELETE;/api/v1/cart/removeCart;Empty cart. This API can only be called if a checkCart has been executed
+cart;POST;/api/v1/cart/tryExchange;try exchange
+cart;POST;/api/v1/cart/tryRenewal;try renewal
+document;GET;/api/v1/document/generateDocument;generate document
+family;GET;/api/v1/family/findParentFamilies;Find all parent family codes given a code
+family;GET;/api/v1/family/readFamily;Read family given a family code
+family;GET;/api/v1/family/readParentFamily;Read parent family given a parent family code
+mask;GET;/api/v1/mask/readDataList;Read datalist by code
+mask;GET;/api/v1/mask/readMaskCategory;read mask category (as account category)
+offer;GET;/api/v1/offer/findFirstAvailableDate;Find the first available date for an offer
+offer;GET;/api/v1/offer/findOfferCodesByFamily;Read offer codes by family code
+offer;GET;/api/v1/offer/readOffer;Read offer data by offer code
+order;POST;/api/v1/order/beginOrderTrans;Begin order transaction. Must be followed by cancelOrderTrans or confirmOrderTrans
+order;POST;/api/v1/order/cancelOrderTrans;Cancel order transaction
+order;POST;/api/v1/order/confirmOrderTrans;Confirm order transaction
+order;POST;/api/v1/order/exchangeTrans;exchangeTrans. Must be followed by cancelOrderTrans or confirmOrderTrans
+order;POST;/api/v1/order/linkSubscriptionToOrder;linkSubscriptionToOrder
+order;GET;/api/v1/order/readOrderDetails;read order
+order;POST;/api/v1/order/renewalTrans;renewalTrans. Must be followed by cancelOrderTrans or confirmOrderTrans
+order;POST;/api/v1/order/searchOrder;Search order
+order;POST;/api/v1/order/searchOrderTickets;Search order tickets
+performance;GET;/api/v1/performance/findCalendarDays;find the available date
+performance;GET;/api/v1/performance/findPerformanceByDay;find the timeslots available
+performance;GET;/api/v1/performance/findQuotaByPerformance;find the quotas and global volume available for a timeslot
+price;GET;/api/v1/price/findPrices;search for product prices for a specific performance
+product;GET;/api/v1/product/findProductCodes;Read product codes
+product;GET;/api/v1/product/readProduct;Read product by code
+promotion;GET;/api/v1/promotion/readIndividualCoupon;read individual coupon by code
+renewal;GET;/api/v1/ticket/readRenewalProducts;read renewal products by mediaCode or ticketCode
+report;GET;/api/v1/report/printAccountReport;BOS PrintAccountReport
+report;GET;/api/v1/report/printReservationConfirm;BOS PrintReservationConfirm
+seat;POST;/api/v1/seat/bestSeat;bestSeat
+sell;POST;/api/v1/sell/crossSell;CrossSell product for shopCart
+sell;POST;/api/v1/sell/upSell;UpSell product
+theme;GET;/api/v1/theme/readTheme;Read theme for the family code
+ticket;GET;/api/v1/ticket/findRedeemables;Find redeemable products by media code
+ticket;GET;/api/v1/ticket/findSubscription;Retrieve user's subscriptions (membership and season pass)
+ticket;GET;/api/v1/ticket/generatePDF;generate ticket PDF
+ticket;GET;/api/v1/ticket/readExchangeInfo;BOS ReadUpgradeInfo
+ticket;GET;/api/v1/ticket/readMoneyCard;read money card info by mediaCode
+ticket;GET;/api/v1/ticket/readTicket;read ticket info by mediaCode or ticketCode
+upgrade;GET;/api/v1/ticket/readUpgradeProducts;get upgrade products by mediaCode or ticketCode

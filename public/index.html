@@ -92,6 +92,10 @@
             class="mode-btn px-3.5 py-1.5 rounded-md transition text-slate-400 hover:text-slate-200">
             <i class="fa-solid fa-diagram-project mr-1.5"></i> <span data-i18n="mode.scenario">Scénarios</span>
           </button>
+          <button type="button" id="modeFullBtn"
+            class="mode-btn px-3.5 py-1.5 rounded-md transition text-slate-400 hover:text-slate-200">
+            <i class="fa-solid fa-circle-nodes mr-1.5"></i> <span data-i18n="mode.full">Test complet</span>
+          </button>
         </div>
         <!-- Spécification YAML : sélecteur de version -->
         <div class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/80 px-2.5 py-1 text-xs">
@@ -102,6 +106,8 @@
             <option value="" data-i18n="sec1.versionLoading">-- Chargement des versions… --</option>
           </select>
         </div>
+        <!-- Repère de cible "A" (visible uniquement en mode comparatif) -->
+        <span id="pmBadgeA" class="hidden text-[11px] font-bold px-2 py-1 rounded-md bg-indigo-950 border border-indigo-700 text-indigo-300">A</span>
         <!-- Cible API (alimentée par la config ; URL + Client ID viennent de la cible).
              La COULEUR de ce bloc reflète l'environnement de la cible (dev/préprod/prod). -->
         <div id="targetWrap" class="inline-flex items-center gap-1.5 rounded-lg border-2 px-2.5 py-1 text-xs transition-colors bg-slate-900/80 border-slate-700">
@@ -138,7 +144,56 @@
           </button>
           <input type="file" id="cfgImportInput" accept="application/json,.json" class="hidden">
         </div>
+        <!-- Sauvegarde / restauration des données locales (changement de poste ou de navigateur) -->
+        <div id="dataIoWrap" class="inline-flex rounded-lg border border-slate-700 bg-slate-900/80 p-1 text-xs">
+          <button type="button" id="dataExportBtn" class="px-2.5 py-1 rounded-md text-slate-400 hover:text-indigo-300 transition" title="" data-i18n-attr="title:data.export">
+            <i class="fa-solid fa-box-archive"></i>
+          </button>
+          <button type="button" id="dataImportBtn" class="px-2.5 py-1 rounded-md text-slate-400 hover:text-indigo-300 transition" title="" data-i18n-attr="title:data.import">
+            <i class="fa-solid fa-box-open"></i>
+          </button>
+          <input type="file" id="dataImportInput" accept="application/json,.json" class="hidden">
+        </div>
+        <!-- Outils de la vue manuelle (visibles uniquement en mode Manuel) : comparatif + envoi -->
+        <div id="pmHeaderTools" class="hidden inline-flex items-center gap-2">
+          <button type="button" id="pmCompareBtn"
+            class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-900/80 text-slate-300 hover:text-amber-300 transition flex items-center gap-1.5"
+            title="Comparer la même route sur deux cibles" data-i18n-attr="title:pm.compareTip">
+            <i class="fa-solid fa-code-compare"></i> <span data-i18n="pm.compare">Comparer</span>
+          </button>
+          <button type="button" id="pmSendBtn" disabled
+            class="py-1.5 px-4 bg-amber-600 disabled:bg-slate-800 disabled:text-slate-600 disabled:cursor-not-allowed border disabled:border-slate-700 border-amber-500 hover:bg-amber-500 text-slate-900 text-xs font-bold rounded-lg shadow transition flex items-center gap-2 whitespace-nowrap">
+            <i class="fa-solid fa-paper-plane"></i> <span id="pmSendLabel" data-i18n="pm.send">Envoyer</span>
+          </button>
+        </div>
+        <!-- Outils du « Test complet API » (visibles uniquement dans ce mode) -->
+        <div id="amHeaderTools" class="hidden inline-flex items-center gap-2">
+          <span id="amProgress" class="hidden text-[11px] font-mono text-cyan-300"></span>
+          <button type="button" id="amRunBtn" disabled
+            class="py-1.5 px-4 bg-cyan-600 disabled:bg-slate-800 disabled:text-slate-600 disabled:cursor-not-allowed border disabled:border-slate-700 border-cyan-500 hover:bg-cyan-500 text-slate-900 text-xs font-bold rounded-lg shadow transition flex items-center gap-2 whitespace-nowrap">
+            <i id="amRunIcon" class="fa-solid fa-play"></i> <span id="amRunLabel">Lancer le test complet</span>
+          </button>
+        </div>
       </div><!-- fin rangée 2 -->
+
+      <!-- Rangée 3 : cible B + secret B (mode comparatif uniquement) -->
+      <div id="pmCompareRow" class="hidden flex flex-wrap items-center gap-2 lg:justify-end">
+        <span class="text-[11px] font-bold px-2 py-1 rounded-md bg-fuchsia-950 border border-fuchsia-700 text-fuchsia-300">B</span>
+        <div id="targetWrapB" class="inline-flex items-center gap-1.5 rounded-lg border-2 px-2.5 py-1 text-xs transition-colors bg-slate-900/80 border-slate-700">
+          <i id="targetWrapBIcon" class="fa-solid fa-server text-slate-400"></i>
+          <label for="targetSelectB" class="hidden sm:inline text-slate-400" data-i18n="pm.targetB">Cible B</label>
+          <select id="targetSelectB"
+            class="bg-slate-900 text-slate-200 text-xs font-mono focus:outline-none max-w-[180px] rounded">
+            <option value="" data-i18n="sec2.targetPh">-- Choisir une cible --</option>
+          </select>
+        </div>
+        <div class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/80 px-2.5 py-1 text-xs">
+          <i class="fa-solid fa-key text-fuchsia-400"></i>
+          <input type="password" id="clientSecretB" autocomplete="off"
+            placeholder="Client Secret" data-i18n-attr="placeholder:hdr.secret"
+            class="bg-transparent text-slate-200 text-xs font-mono focus:outline-none w-32 sm:w-40">
+        </div>
+      </div><!-- fin rangée 3 -->
     </header>
 
     <!-- Espace de travail complet : grisé/inactif tant qu'aucun profil n'est connecté -->
@@ -284,7 +339,9 @@
       </div>
 
       <!-- ================= MODE MANUEL (sections 3/4/5) ================= -->
-      <div id="manualModeWrap" class="flex flex-col gap-6">
+      <!-- Ancienne vue manuelle (batch multi-routes) : conservée MASQUÉE en permanence car des
+           fonctions existantes référencent encore son DOM. Remplacée par #pmRoot (vue type Postman). -->
+      <div id="manualModeWrap" class="hidden flex flex-col gap-6">
 
       <!-- SECTION SÉLECTION DES ROUTES -->
       <div class="bg-slate-800/80 rounded-xl p-5 border border-slate-700/80 shadow-lg space-y-4">
@@ -362,6 +419,13 @@
       </div><!-- fin #manualModeWrap -->
 
     </form>
+
+    <!-- VUE MANUELLE (type Postman) : rendue par /manual-view.js. Hors <form> pour que la touche
+         Entrée dans un champ ne déclenche pas l'ancien envoi par lot. -->
+    <div id="pmRoot" class="hidden grid grid-cols-1 lg:grid-cols-[19rem_minmax(0,1fr)] gap-4 items-start"></div>
+
+    <!-- CARTE « TEST COMPLET API » : rendue par /api-map.js (hors <form>). -->
+    <div id="amRoot" class="hidden flex flex-col gap-3"></div>
 
     <!-- SECTION RÉSULTATS FULL WIDTH -->
     <section id="resultsContainer" class="hidden bg-slate-800/90 rounded-xl p-5 border border-slate-700 shadow-xl space-y-4">
@@ -608,6 +672,8 @@
         }
       }
       if (typeof applyEnvColor === 'function') applyEnvColor();
+      if (window.PM) window.PM.onTargetChanged();   // nouvelle vue manuelle : recharger la liste des cibles
+      if (window.AM) window.AM.onTargetChanged();   // carte « Test complet API »
     }
 
     // Applique la cible choisie : renseigne URL (cachée), clientId, scope, environnement.
@@ -638,6 +704,8 @@
       if (Array.isArray(detectedRoutes) && detectedRoutes.length) applySavedRouteSelection();
       // Restaurer le secret chiffré mémorisé pour cette cible (hors prod).
       restoreEncryptedSecretForCurrentTarget();
+      if (window.PM) window.PM.onTargetChanged();   // nouvelle vue manuelle
+      if (window.AM) window.AM.onTargetChanged();   // carte « Test complet API »
     }
 
     // Déchiffre et restaure le secret mémorisé pour l'URL courante (hors prod), s'il existe.
@@ -2500,6 +2568,22 @@
       if (perf) {
         out.performanceCode = (typeof perf.performanceCode === 'string') ? perf.performanceCode : (perf.performanceCode?.code ?? perf.code);
         out.performanceDate = (perf.date ? String(perf.date).substring(0,10) : date);
+
+        // Quotas : si la performance porte des quotas (isQuota=true), on va chercher le(s)
+        // quota(s) de la séance via findQuotaByPerformance (offerCode + performanceCode). Le
+        // quotaCode est purement INFORMATIF (le front sait sur quel quota le produit pioche ;
+        // l'API dispatche elle-même à l'achat), donc on ne le réinjecte pas dans le panier.
+        const isQuota = (perf.isQuota === true || perf.isQuota === 'true' || perf.isQuota === 1 || perf.isQuota === '1');
+        if (isQuota && out.performanceCode) {
+          const qb = await callRouteForPrefill(
+            { method: 'GET', path: '/api/v1/performance/findQuotaByPerformance' },
+            { ...params, performanceCode: out.performanceCode });
+          if (lastPrefillDetail) calls.push(lastPrefillDetail);
+          const quotas = qb?.quotas ?? qb?.data?.quotas ?? qb?.data ?? qb;
+          const firstQuota = Array.isArray(quotas) ? quotas[0] : quotas;
+          const qc = firstQuota?.quotaCode ?? firstQuota?.code;
+          if (qc) out.quotaCode = String(qc);
+        }
       }
       return out;
     }
@@ -2909,12 +2993,34 @@
           pick: b => { const l=b?.days??b?.data?.days??b?.data??b; const f=(Array.isArray(l)?l:[l]).find(d=>d&&(d.available!==false))||(Array.isArray(l)?l[0]:l); return f?.date?String(f.date).substring(0,10):undefined; },
         }],
       });
-      // Performance → performanceCode (sauté si "open").
+      // Performance → performanceCode (sauté si "open"). On extrait aussi le flag isQuota de
+      // la 1re performance (pose collected.perfIsQuota) pour conditionner l'étape quota.
       steps.push({
         label: 'Performances du jour → performanceCode',
         route: { method: 'GET', path: '/api/v1/performance/findPerformanceByDay' },
         skipIf: (collected) => collected.selectedType === 'open',
-        extract: [{ targetParam: 'performanceCode', list: b => flattenPerformanceCodes(b), pick: b => flattenPerformanceCodes(b)[0] }],
+        extract: [
+          { targetParam: 'performanceCode', list: b => flattenPerformanceCodes(b), pick: b => flattenPerformanceCodes(b)[0] },
+          { targetParam: 'perfIsQuota', silent: true, pick: b => {
+              const l = b?.performances ?? b?.data?.performances ?? b?.data ?? b;
+              const p = Array.isArray(l) ? l[0] : l;
+              const q = p?.isQuota;
+              return (q === true || q === 'true' || q === 1 || q === '1') ? 'true' : 'false';
+            } },
+        ],
+      });
+      // Quotas de la séance → quotaCode (informatif). Sauté si offre open OU performance sans
+      // quota (perfIsQuota !== 'true'). Le quotaCode n'est pas réinjecté (l'API dispatche à l'achat).
+      steps.push({
+        label: 'Quotas de la séance → quotaCode',
+        route: { method: 'GET', path: '/api/v1/performance/findQuotaByPerformance' },
+        skipIf: (collected) => collected.selectedType === 'open' || collected.perfIsQuota !== 'true',
+        defaultParams: (collected) => ({ performanceCode: collected.performanceCode }),
+        forceParams: ['performanceCode'],
+        extract: [{ targetParam: 'quotaCode', silent: true,
+          list: b => { const l=b?.quotas??b?.data?.quotas??b?.data??b; return (Array.isArray(l)?l:[l]).map(q=>q?.quotaCode??q?.code).filter(Boolean); },
+          pick: b => { const l=b?.quotas??b?.data?.quotas??b?.data??b; const q=Array.isArray(l)?l[0]:l; return q?.quotaCode??q?.code; },
+        }],
       });
       // Produits → productCode (choix).
       // En daté/horodaté, l'offre a une séance : on passe performanceCode + date à
@@ -3318,10 +3424,30 @@
               const t = new Date(); t.setDate(t.getDate() + 1);
               return { date: t.toISOString().substring(0, 10) };
             },
-            extract: [{
-              targetParam: 'performanceCode',
-              list: b => flattenPerformanceCodes(b),
-              pick: b => flattenPerformanceCodes(b)[0],
+            extract: [
+              { targetParam: 'performanceCode', list: b => flattenPerformanceCodes(b), pick: b => flattenPerformanceCodes(b)[0] },
+              { targetParam: 'perfIsQuota', silent: true, pick: b => {
+                  const l = b?.performances ?? b?.data?.performances ?? b?.data ?? b;
+                  const p = Array.isArray(l) ? l[0] : l;
+                  const q = p?.isQuota;
+                  return (q === true || q === 'true' || q === 1 || q === '1') ? 'true' : 'false';
+                } },
+            ],
+          },
+          // ── [Séance] Quotas de la performance → quotaCode (informatif) ──
+          // Sautée si la performance n'a pas de quota (perfIsQuota !== 'true'). Le quotaCode
+          // n'est pas réinjecté (l'API dispatche le quota au moment de l'achat).
+          {
+            label: '[Séance] Quotas de la performance → quotaCode',
+            route: { method: 'GET', path: '/api/v1/performance/findQuotaByPerformance' },
+            optional: true,
+            branchId: 'session',
+            skipIf: (collected) => collected.perfIsQuota !== 'true',
+            defaultParams: (collected) => ({ performanceCode: collected.performanceCode }),
+            forceParams: ['performanceCode'],
+            extract: [{ targetParam: 'quotaCode', silent: true,
+              list: b => { const l=b?.quotas??b?.data?.quotas??b?.data??b; return (Array.isArray(l)?l:[l]).map(q=>q?.quotaCode??q?.code).filter(Boolean); },
+              pick: b => { const l=b?.quotas??b?.data?.quotas??b?.data??b; const q=Array.isArray(l)?l[0]:l; return q?.quotaCode??q?.code; },
             }],
           },
           {
@@ -3502,6 +3628,8 @@
       'Détails offre (validation)': 'scn.st.offerDetails',
       '[Séance] Jours disponibles → date': 'scn.st.sessionDays',
       '[Séance] Performances du jour → performanceCode': 'scn.st.sessionPerf',
+      '[Séance] Quotas de la performance → quotaCode': 'scn.st.sessionQuota',
+      'Quotas de la séance → quotaCode': 'scn.st.quotaByPerf',
       'Codes produits → productCode': 'scn.st.productCodes',
       'Lecture produit (validation)': 'scn.st.readProduct',
       'Première date dispo → dateFrom / dateTo': 'scn.st.firstDate',
@@ -3573,31 +3701,35 @@
     // Appliquée au bouton actif et au liseré sous le header, pour un repère visuel clair.
     function setMode(mode) {
       const scenario = mode === 'scenario';
+      const full = mode === 'full';          // « Test complet API » (carte, api-map.js)
+      const manual = !scenario && !full;
       scenarioSection.classList.toggle('hidden', !scenario);
-      manualModeWrap.classList.toggle('hidden', scenario);
+      manualModeWrap.classList.add('hidden');   // ancienne vue manuelle : toujours masquée
+      if (window.PM) window.PM.setActive(manual);   // vue manuelle type Postman (manual-view.js)
+      if (window.AM) window.AM.setActive(full);     // carte « Test complet API » (api-map.js)
 
-      // Réinitialiser les deux boutons (états neutres)
-      [modeManualBtn, modeScenarioBtn].forEach(b => {
-        b.classList.remove('bg-indigo-600', 'bg-amber-600', 'text-white', 'text-slate-900');
+      // Réinitialiser les boutons (états neutres)
+      [modeManualBtn, modeScenarioBtn, modeFullBtn].forEach(b => {
+        if (!b) return;
+        b.classList.remove('bg-indigo-600', 'bg-amber-600', 'bg-cyan-600', 'text-white', 'text-slate-900');
         b.classList.add('text-slate-400');
       });
-      if (scenario) {
-        modeScenarioBtn.classList.remove('text-slate-400');
-        modeScenarioBtn.classList.add('bg-indigo-600', 'text-white');
-      } else {
-        modeManualBtn.classList.remove('text-slate-400');
-        modeManualBtn.classList.add('bg-amber-600', 'text-slate-900');
-      }
+      const active = scenario ? modeScenarioBtn : full ? modeFullBtn : modeManualBtn;
+      const activeCls = scenario ? ['bg-indigo-600', 'text-white'] : full ? ['bg-cyan-600', 'text-slate-900'] : ['bg-amber-600', 'text-slate-900'];
+      if (active) { active.classList.remove('text-slate-400'); active.classList.add(...activeCls); }
 
       // Liseré d'accent du header selon le mode.
       const header = document.getElementById('appHeader');
       if (header) {
         header.classList.toggle('border-indigo-500/70', scenario);
-        header.classList.toggle('border-amber-500/70', !scenario);
+        header.classList.toggle('border-amber-500/70', manual);
+        header.classList.toggle('border-cyan-500/70', full);
       }
     }
+    const modeFullBtn = document.getElementById('modeFullBtn');
     modeManualBtn.addEventListener('click', () => setMode('manual'));
     modeScenarioBtn.addEventListener('click', () => setMode('scenario'));
+    modeFullBtn.addEventListener('click', () => setMode('full'));
 
     // Mode Scénarios par défaut au démarrage
     setMode('scenario');
@@ -5201,6 +5333,8 @@
       // Par défaut : tout replié (sera ré-ouvert par applySavedRouteSelection si une sélection
       // sauvegardée existe pour cette cible).
       applyDefaultCollapse('all');
+      if (window.PM) window.PM.onRoutesChanged();   // nouvelle vue manuelle
+      if (window.AM) window.AM.onRoutesChanged();   // carte « Test complet API »
     }
 
     // Renvoie les routes actuellement COCHÉES en section 3.
@@ -6047,6 +6181,9 @@
       window.Login.ensureAuth();
     }
   </script>
+  <script src="/manual-view.js"></script>
+  <script src="/api-map.js"></script>
+  <script src="/data-io.js"></script>
   <script src="/i18n.js"></script>
 </body>
 </html>

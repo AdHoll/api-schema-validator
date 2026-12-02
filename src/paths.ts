@@ -27,8 +27,13 @@ const assetsRoot = path.join(__dirname, "..");
  *  - pkg  : dossier contenant l'exe (process.execPath) → logs/uploads/api-targets.json
  *           sont créés/lus à côté de l'exe, visibles et modifiables par l'utilisateur.
  *  - node : cwd du processus (comportement historique).
+ *  - VIVAPI_DATA_DIR défini (application Electron) : ce dossier, prioritaire sur les deux cas ci-dessus.
  */
-const runtimeRoot = isPkg ? path.dirname(process.execPath) : process.cwd();
+const runtimeRoot = process.env.VIVAPI_DATA_DIR
+  // Application de bureau (Electron) : dossier de données de l'utilisateur (hors du dossier
+  // d'installation, qui est en lecture seule et remplacé à chaque mise à jour).
+  ? process.env.VIVAPI_DATA_DIR
+  : isPkg ? path.dirname(process.execPath) : process.cwd();
 
 export const paths = {
   isPkg,
